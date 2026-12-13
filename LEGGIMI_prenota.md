@@ -24,7 +24,7 @@ index.html               pagina unica dell'app
 manuale.html             guida per i soci (anche il capitolo «Impostazioni del circolo» per il direttivo) (indice, colori della griglia, domande frequenti, novità); si apre dal pulsante «?» in alto a destra e da «Come si usa» nel Profilo
 statistiche.html         solo rimando ai vecchi collegamenti: apre la scheda Statistiche dell'app (./#statistiche)
 privacy.html             informativa privacy (artt. 13-14 GDPR); titolare = nome del circolo dalle Impostazioni; le parti evidenziate «da-completare» (indirizzo, codice fiscale, email) vanno ancora scritte a mano per ogni circolo
-manifest.webmanifest     app installabile "Pallino Prenota"; NON collegato da index.html finché l'app resta dentro pallinolive.github.io (vedi storia 2026-12-13 (3))
+manifest.webmanifest     app installabile "Pallino Prenota" (scope della cartella del sito, /pallino-prenota/)
 css/prenota.css          colori e caratteri (come Pallino Live); --home = colore principale del circolo, --on-home = testo sopra
 css/statistiche.css      stile della scheda Statistiche
 js/config.js             Firebase, valori fissi (durate, passo, scadenza) e configurazione proposta finché l'admin non salva la sua
@@ -162,10 +162,9 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
-- **2026-12-13 (3)** — Tolto da `index.html` il collegamento a `manifest.webmanifest`. Motivo: Pallino Live sta alla radice
-  di `pallinolive.github.io` con scope `/`, che contiene anche `/pallino-prenota/`; installando Prenota da Chrome, il browser
-  aggiornava l'app Pallino Live già installata (nome e icone). Soluzione definitiva decisa: spostare Prenota su un
-  indirizzo suo (nuova organizzazione GitHub, es. `pallino-prenota.github.io`) e lì rimettere il manifest. Codice e regole invariati.
+- **2026-12-13 (4)** — Annullato il (3): manifest di nuovo collegato, per una prova sul telefono (installare prima Prenota,
+  poi Pallino Live). Regia (`/regia/`) convive con Live pur essendo annidata come Prenota, quindi la causa probabile è l'ordine
+  di installazione su Android. Decisione: Prenota andrà comunque su un'organizzazione GitHub sua (origine separata).
 - **2026-12-13 (2)** — **Configurazione del circolo** nella nuova scheda **Impostazioni** (solo admin): nome, logo (predefinito:
   bilia di Pallino in un calendario), colore principale, numero di biliardi (1–12), fasce orarie per ogni giorno della settimana
   con apertura «sempre» (fino a N giorni prima), «dalla mezzanotte» o «dalle ore X di Y giorni prima». Griglia con i giorni già
