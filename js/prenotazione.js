@@ -1,4 +1,4 @@
-/* Prenota 2P · prenotazione.js — Nuova prenotazione, dettaglio, modifica, "Gioco io", annullamento, scadenze */
+/* Pallino Prenota · prenotazione.js — Nuova prenotazione, dettaglio, modifica, "Gioco io", annullamento, scadenze */
 
 const slotDi = (data, tavolo, min, durata) => {
   const k = [];
@@ -7,10 +7,12 @@ const slotDi = (data, tavolo, min, durata) => {
 };
 const percorso = (data, id) => "prenotazioni/" + data + "/" + id;
 const prenotazione = (data, id) => S.ospite ? S.mie[id] : (S.pren[data] || {})[id];
-/* orari di una prenotazione a partire da data, biliardo, inizio e durata */
+/* orari di una prenotazione a partire da data, biliardo, inizio e durata;
+   g (giorno della settimana, 0 = lunedì) e f (fascia) servono alle regole del database per controllare orari e apertura */
 function orari(s){
-  const inizio = msRoma(s.data, s.min);
-  return {tavolo: s.tavolo, min: s.min, durata: s.durata, inizio, fine: inizio + s.durata * 60000, apertura: apreAlle(s.data, s.min)};
+  const inizio = msRoma(s.data, s.min), f = fasciaDi(s.data, s.min);
+  return {tavolo: s.tavolo, min: s.min, durata: s.durata, inizio, fine: inizio + s.durata * 60000,
+    apertura: apreAlle(s.data, s.min, f), g: giornoSett(s.data), f: f ? f.id : "f0"};
 }
 /* uid del socio che ha esattamente quel nome (avversario scritto a mano) */
 function uidDaNome(nome){

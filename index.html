@@ -3,25 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Prenota 2P · Biliardo Seconda Passione</title>
-<meta name="description" content="Prenotazione dei biliardi del Biliardo Seconda Passione">
-<link rel="icon" href="img/logo.png">
+<title>Prenota biliardi</title>
+<meta name="description" content="Prenotazione dei biliardi del circolo (Pallino Prenota)">
+<link rel="icon" href="img/pallino-prenota.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#070d18">
-<link rel="apple-touch-icon" href="img/icona-180.png?v=3">
+<link rel="apple-touch-icon" href="img/icona-180.png?v=4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Prenota 2P">
+<meta name="apple-mobile-web-app-title" content="Prenota">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Oswald:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/prenota.css?v=2026120301">
-<link rel="stylesheet" href="css/statistiche.css?v=2026120301">
+<link rel="stylesheet" href="css/prenota.css?v=2026121301">
+<link rel="stylesheet" href="css/statistiche.css?v=2026121301">
 </head>
 <body>
 <header class="testata">
-  <img src="img/logo-96.png" alt="" width="44" height="44">
+  <img class="logo-circolo" src="img/pallino-prenota.svg" alt="" width="44" height="44">
   <div class="titoli">
+    <div id="nome-circolo-testata" class="circolo" hidden></div>
     <div class="titolo">Prenota biliardi</div>
     <div id="oggi" class="sotto"></div>
   </div>
@@ -67,7 +68,7 @@
   </form>
   <details class="privacy">
     <summary>Informativa sui dati personali</summary>
-    <p>L'ASD Biliardo Seconda Passione conserva nome, cognome, email e livello di gioco dei soci, e le loro prenotazioni,
+    <p><span class="nome-circolo">Il circolo</span> conserva nome, cognome, email e livello di gioco dei soci, e le loro prenotazioni,
       solo per gestire l'uso dei biliardi. Nome e prenotazioni sono visibili agli altri soci abilitati; l'email solo al direttivo.
       I dati sono custoditi su Google Firebase (server in Belgio). Per farli correggere o cancellare scrivi al direttivo.
       <a href="privacy.html">Leggi l'informativa completa</a>.</p>
@@ -104,21 +105,22 @@
     <button data-tab="tab-stat" data-solo-soci>Statistiche</button>
     <button data-tab="tab-profilo">Profilo</button>
     <button data-tab="tab-soci" id="tab-soci-btn" data-solo-soci hidden>Admin <span id="conta-soci" class="conta" hidden></span></button>
+    <button data-tab="tab-impostazioni" id="tab-imp-btn" data-solo-soci hidden>Impostazioni</button>
   </nav>
 
   <main class="wrap">
     <section id="tab-oggi" class="tab">
-      <div class="scegli-giorno">
-        <button data-giorno="" id="giorno-oggi">Oggi</button>
-        <button data-giorno="" id="giorno-domani">Domani</button>
-      </div>
+      <p id="avviso-config" class="avviso chiuso" hidden></p>
+      <div id="scegli-giorno" class="scegli-giorno"></div>
       <p class="avviso">Tocca uno spazio <b>verde</b>: si prenotano 2 ore, poi puoi allungare, accorciare o spostare.</p>
-      <p class="meta">Le partite che iniziano prima delle 13 si prenotano dalle 21 della sera prima; quelle dalle 13 alle 22, dalle 9 del giorno stesso.</p>
+      <p id="regole-giorno" class="meta"></p>
+      <p id="chiuso" class="avviso chiuso" hidden></p>
       <p id="avviso-padrini" class="avviso padrini" hidden></p>
       <div class="legenda">
         <span class="lg libera">Libero</span>
         <span class="lg passata">Libero, orario già passato</span>
         <span class="lg presto">Non ancora prenotabile</span>
+        <span class="lg chiusa">Chiuso</span>
         <span class="lg aperta">Cerca avversario</span>
         <span class="lg confermata">Prenotato</span>
         <span class="lg da_confermare">Da confermare</span>
@@ -222,6 +224,41 @@
         <p class="meta">Per cancellare un socio uscito dal circolo usa «Cancella» nella sua scheda qui sopra.</p>
       </div>
     </section>
+
+    <!-- impostazioni del circolo (solo amministratori): nodi config e logo del database -->
+    <section id="tab-impostazioni" class="tab" hidden>
+      <p id="imp-non-salvata" class="avviso chiuso" hidden>Questi sono i valori proposti: controllali e tocca <b>Salva</b>. Finché non li salvi, non si può prenotare.</p>
+      <form id="form-impostazioni">
+        <h2>Il circolo</h2>
+        <div class="pannello">
+          <label>Nome del circolo <input name="nome" maxlength="60" placeholder="es. Circolo Biliardo Aurora"></label>
+          <div class="logo-imp">
+            <img id="imp-logo" class="logo-anteprima" alt="Logo attuale">
+            <div class="colonna">
+              <label class="btn">Carica il logo del circolo <input id="imp-logo-file" type="file" accept="image/*" hidden></label>
+              <button class="btn" type="button" id="imp-logo-pallino" hidden>Usa il logo di Pallino</button>
+              <p class="meta">Il logo si salva subito, senza «Salva». Meglio un'immagine quadrata con sfondo trasparente.</p>
+            </div>
+          </div>
+          <label class="in-riga">Colore principale <input name="colore" type="color" class="colore"> <span class="meta">pulsanti, schede, evidenziazioni</span></label>
+        </div>
+        <h2>Biliardi</h2>
+        <div class="pannello">
+          <label class="in-riga">Numero di biliardi <input name="tavoli" type="number" min="1" max="12" class="corto"></label>
+        </div>
+        <h2>Orari e prenotazioni</h2>
+        <div class="pannello">
+          <p class="meta">Per ogni giorno, una o più <b>fasce</b>: le partite possono <b>iniziare</b> dalle… alle… e devono <b>finire</b> entro l'ora indicata.
+            Per ogni fascia scegli <b>da quando</b> si prenota. Un giorno senza fasce è chiuso.</p>
+          <label class="in-riga">«Sempre» vuol dire fino a <input name="giorniAvanti" type="number" min="1" max="14" class="corto"> giorni prima</label>
+          <div id="imp-settimana"></div>
+        </div>
+        <div class="riga barra-salva">
+          <button class="btn primario grande" type="submit">Salva</button>
+          <button class="btn" type="button" id="imp-annulla">Annulla le modifiche</button>
+        </div>
+      </form>
+    </section>
   </main>
 </div>
 
@@ -289,14 +326,15 @@
 <div id="suggerimento" role="tooltip" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=2026120301"></script>
-<script src="js/util.js?v=2026120301"></script>
-<script src="js/dati.js?v=2026120301"></script>
-<script src="js/griglia.js?v=2026120301"></script>
-<script src="js/prenotazione.js?v=2026120301"></script>
-<script src="js/bacheca.js?v=2026120301"></script>
-<script src="js/soci.js?v=2026120301"></script>
-<script src="js/statistiche.js?v=2026120301"></script>
-<script src="js/avvio.js?v=2026120301"></script>
+<script src="js/config.js?v=2026121301"></script>
+<script src="js/util.js?v=2026121301"></script>
+<script src="js/dati.js?v=2026121301"></script>
+<script src="js/impostazioni.js?v=2026121301"></script>
+<script src="js/griglia.js?v=2026121301"></script>
+<script src="js/prenotazione.js?v=2026121301"></script>
+<script src="js/bacheca.js?v=2026121301"></script>
+<script src="js/soci.js?v=2026121301"></script>
+<script src="js/statistiche.js?v=2026121301"></script>
+<script src="js/avvio.js?v=2026121301"></script>
 </body>
 </html>

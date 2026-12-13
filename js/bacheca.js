@@ -1,14 +1,14 @@
-/* Prenota 2P · bacheca.js — Chi cerca un avversario oggi e domani */
+/* Pallino Prenota · bacheca.js — Chi cerca un avversario nei giorni mostrati */
 
 function disegnaBacheca(){
   if(S.ospite) return;
-  const lista = [S.oggi, S.domani].flatMap(d => prenDi(d).map(p => ({...p, data: d})))
+  const lista = S.giorni.flatMap(d => prenDi(d).map(p => ({...p, data: d})))
     .filter(p => p.stato === "aperta").sort((a, b) => (a.data + hhmm(a.min)).localeCompare(b.data + hhmm(b.min)));
   $("#conta-bacheca").textContent = lista.length || "";
   $("#conta-bacheca").hidden = !lista.length;
   $("#bacheca").innerHTML = lista.length ? lista.map(p => `
     <li class="scheda">
-      <div class="grande"><b>${nomeGiorno(p.data) === "oggi" ? "Oggi" : "Domani"} ${fascia(p.min, durataDi(p))}</b> · Biliardo ${p.tavolo}</div>
+      <div class="grande"><b>${NomeGiorno(p.data)} ${fascia(p.min, durataDi(p))}</b> · Biliardo ${p.tavolo}</div>
       <div><b>${esc(p.titolareNome)}</b>${badgeNuovo(p.titolare)}</div>
       <div class="meta">livello ${esc(p.livello)}</div>
       ${p.nota ? `<div class="nota">«${esc(p.nota)}»</div>` : ""}

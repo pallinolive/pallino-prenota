@@ -1,8 +1,8 @@
-/* Prenota 2P · prenota.css — Colori e caratteri come il Tabellone Live, testi grandi e pulsanti comodi */
+/* Pallino Prenota · prenota.css — Colori e caratteri come Pallino Live, testi grandi e pulsanti comodi */
 :root{
   --bg:#070d18; --panel:#0d1728; --panel2:#13213a; --line:rgba(150,190,255,.15);
   --ink:#eef3fb; --mute:#a3b3c9; --dim:#5d6c84;
-  --home:#3cc8ff; --gold:#f6c853; --ok:#2fbf71; --danger:#ff5a5f;
+  --home:#3cc8ff; --on-home:#04111d; --gold:#f6c853; --ok:#2fbf71; --danger:#ff5a5f;
   --libera:#123a2a; --libera-hover:#1b5a40; --pren:#2a3550;
   --fh:"Oswald","Barlow Condensed","Arial Narrow",sans-serif;
   --fc:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
@@ -44,7 +44,7 @@ legend{font-weight:600;padding:0 4px}
 
 .btn{display:inline-block;font:inherit;font-size:19px;font-weight:600;padding:12px 18px;border-radius:10px;border:1px solid var(--dim);
   background:var(--panel2);color:var(--ink);cursor:pointer;text-decoration:none;text-align:center}
-.btn.primario{background:var(--home);border-color:var(--home);color:#04111d}
+.btn.primario{background:var(--home);border-color:var(--home);color:var(--on-home)}
 .btn.pericolo{border-color:var(--danger);color:var(--danger);background:none}
 .btn.grande{width:100%;padding:14px}
 .btn.piccolo{font-size:16px;padding:6px 10px}
@@ -110,8 +110,8 @@ dialog form{display:grid;gap:12px}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* giorno, stati in più, selezione e barra (v. 2026111902) */
-.scegli-giorno{display:flex;gap:8px;margin-bottom:10px}
-.scegli-giorno button{flex:1;font:inherit;font-size:18px;font-weight:600;padding:10px;border-radius:10px;border:1px solid var(--dim);background:none;color:var(--mute);cursor:pointer;text-transform:capitalize}
+.scegli-giorno{display:flex;gap:8px;margin-bottom:10px;overflow-x:auto;padding-bottom:4px}
+.scegli-giorno button{flex:1 0 auto;min-width:5.5em;line-height:1.1;font:inherit;font-size:18px;font-weight:600;padding:10px;border-radius:10px;border:1px solid var(--dim);background:none;color:var(--mute);cursor:pointer;text-transform:capitalize}
 .scegli-giorno button.attivo{background:var(--panel2);color:var(--ink);border-color:var(--home)}
 .lg.presto::before{background:repeating-linear-gradient(45deg,#1a2234 0 4px,#121a28 4px 8px)}
 .lg.da_confermare::before{background:var(--pren);border:2px dashed var(--gold)}
@@ -173,3 +173,23 @@ dialog{max-height:calc(100dvh - 24px);overflow:auto}
   border:2px solid var(--gold);color:var(--gold);font-family:var(--fh);font-weight:700;font-size:21px;line-height:1;text-decoration:none}
 .aiuto:hover,.aiuto:focus-visible{background:var(--gold);color:#111;outline:none}
 @media (max-width:480px){.aiuto{width:34px;height:34px;font-size:19px}}
+
+/* ================= configurazione del circolo ================= */
+.testata img.logo-circolo{object-fit:contain}
+.circolo{color:var(--mute);font-size:14px;font-weight:600;letter-spacing:.04em;line-height:1.1}
+.scegli-giorno button small{display:block;font-size:14px;font-weight:500;color:var(--mute)}
+.scegli-giorno button.chiuso{opacity:.55}
+.cella.chiusa{background:transparent}
+.lg.chiusa::before{background:transparent;border:1px dashed var(--dim)}
+input.corto{width:5.5em!important}
+input.colore{width:4em;height:2.4em;padding:2px}
+.logo-imp{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.logo-anteprima{width:96px;height:96px;object-fit:contain;background:var(--panel2);border-radius:12px;padding:6px}
+.giorno-imp{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}
+.giorno-imp h3{text-transform:capitalize;margin:0}
+.fascia-imp{background:var(--panel2);border-radius:10px;padding:10px;display:grid;gap:8px}
+.fascia-imp select{width:auto;font-size:17px;padding:6px}
+.barra-salva{position:sticky;bottom:0;background:var(--bg);padding:10px 0;z-index:3}
+.barra-salva .btn.grande{width:auto;flex:1}
+.testata .titoli{min-width:0}
+.circolo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

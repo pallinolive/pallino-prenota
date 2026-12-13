@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><title>Pallino Prenota</title><defs><radialGradient id="g" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#FF8F8F"/><stop offset="0.38" stop-color="#D7263D"/><stop offset="1" stop-color="#7E0C1B"/></radialGradient></defs><g transform="translate(256 256) scale(1.0) translate(-256 -256)">
+<rect x="48" y="92" width="416" height="372" rx="52" fill="#F6F1E7"/>
+<path d="M48 144 a52 52 0 0 1 52 -52 h312 a52 52 0 0 1 52 52 v40 h-416z" fill="#0E5A3A"/>
+<rect x="138" y="52" width="36" height="84" rx="18" fill="#D9D2C3"/>
+<rect x="338" y="52" width="36" height="84" rx="18" fill="#D9D2C3"/>
+<circle cx="208" cy="322" r="86" fill="url(#g)"/>
+<ellipse cx="179.6" cy="285.0" rx="24.1" ry="15.5" fill="#FFFFFF" opacity="0.55" transform="rotate(-30 179.6 285.0)"/>
+<path d="M324.1 283.3 a55.9 55.9 0 0 1 0 77.4" fill="none" stroke="#D7263D" stroke-width="15.0" stroke-linecap="round"/>
+<path d="M358.5 257.5 a94.6 94.6 0 0 1 0 129.0" fill="none" stroke="#D7263D" stroke-width="15.0" stroke-linecap="round" opacity="0.55"/>
+</g></svg>

@@ -1,4 +1,4 @@
-/* Prenota 2P · util.js — Funzioni di servizio e orari nel fuso di Roma */
+/* Pallino Prenota · util.js — Funzioni di servizio e orari nel fuso di Roma */
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -15,10 +15,11 @@ const S = {
   uid: null, io: null,      /* utente collegato e sua scheda */
   ospite: false,            /* entrato come ospite (senza registrazione) */
   soci: {},                 /* uid → scheda socio */
-  pren: {},                 /* data → {id → prenotazione} (oggi e domani; solo soci) */
+  pren: {},                 /* data → {id → prenotazione} (da oggi ai giorni prenotabili; solo soci) */
   slot: {},                 /* data → {tavolo → {HHMM → id}} (ospiti: occupazione senza nomi) */
   mie: {},                  /* ospiti: id → propria prenotazione */
   oggi: null, domani: null,
+  giorni: [],               /* giorni mostrati: oggi e i successivi già prenotabili */
   giorno: null,             /* giorno mostrato nella griglia */
   sel: null,                /* selezione in corso: {data, tavolo, min, durata, id?} */
   scadendo: new Set()
@@ -86,10 +87,63 @@ const durataDi = p => p.durata || SALA.durata;
 const fascia = (min, durata = SALA.durata) => hhmm(min) + "–" + hhmm(min + durata);
 const testoDurata = d => { const h = Math.floor(d / 60), m = d % 60;
   return (h ? (h === 1 ? "1 ora" : h + " ore") : "") + (h && m ? " e " : "") + (m ? m + " minuti" : ""); };
-/* quando si apre la prenotazione di una partita che inizia alle "min" del giorno "data" */
-function apreAlle(data, min){
-  return min < minuti(SALA.mattinoFinoA)
-    ? msRoma(piuGiorni(data, -1), minuti(SALA.aperturaMattino))
-    : msRoma(data, minuti(SALA.aperturaPomeriggio));
-}
 const nomeGiorno = d => d === S.oggi ? "oggi" : d === S.domani ? "domani" : dataLunga(d);
+const NomeGiorno = d => { const n = nomeGiorno(d); return n.charAt(0).toUpperCase() + n.slice(1); };
+
+/* ================= configurazione del circolo (nodo `config`, decisa dall'amministratore) ================= */
+let CFG = JSON.parse(JSON.stringify(CONFIG_PROPOSTA));
+let CFG_SALVATA = false;      /* false: nel database non c'è ancora una configurazione (si usano i valori proposti) */
+const GIORNI_LUNGHI = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"];
+/* giorno della settimana di una data "AAAA-MM-GG": 0 = lunedì … 6 = domenica */
+const giornoSett = d => (new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7;
+/* Firebase restituisce come elenco gli oggetti con chiavi 0, 1, 2…: qui tutto torna oggetto */
+const comeOggetto = v => Array.isArray(v) ? Object.fromEntries(v.map((x, i) => [i, x]).filter(([, x]) => x != null)) : (v || {});
+function normalizzaConfig(c){
+  const n = JSON.parse(JSON.stringify(CONFIG_PROPOSTA));
+  if(!c || typeof c !== "object") return n;
+  if(typeof c.nome === "string") n.nome = c.nome;
+  if(typeof c.colore === "string") n.colore = c.colore;
+  if(c.tavoli) n.tavoli = +c.tavoli;
+  if(c.giorniAvanti) n.giorniAvanti = +c.giorniAvanti;
+  if(c.settimana){
+    const sett = comeOggetto(c.settimana);
+    n.settimana = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(g => [g, comeOggetto(sett[g])]));
+  }
+  return n;
+}
+/* fasce di un giorno della settimana, in ordine di orario: [{id: "f0", da, al, fine, apTipo, apOra, apGiorni}] */
+const fasceSett = g => Object.entries(CFG.settimana[g] || {}).map(([id, f]) => ({id, ...f})).sort((a, b) => a.da - b.da);
+const fasceDi = data => fasceSett(giornoSett(data));
+/* fascia in cui può iniziare una partita alle "min" del giorno "data" (null: a quell'ora non si inizia) */
+const fasciaDi = (data, min) => fasceDi(data).find(f => min >= f.da && min <= f.al) || null;
+/* quando si apre la prenotazione di una partita che inizia alle "min" del giorno "data" (Infinity: mai) */
+function apreAlle(data, min, f = fasciaDi(data, min)){
+  if(!f) return Infinity;
+  if(f.apTipo === "sempre") return msRoma(piuGiorni(data, -CFG.giorniAvanti), 0);
+  if(f.apTipo === "mezzanotte") return msRoma(data, 0);
+  return msRoma(piuGiorni(data, -(f.apGiorni || 0)), f.apOra || 0);
+}
+/* regola di apertura detta a parole */
+function testoApertura(f){
+  if(f.apTipo === "sempre") return `fino a ${CFG.giorniAvanti === 1 ? "1 giorno" : CFG.giorniAvanti + " giorni"} prima`;
+  if(f.apTipo === "mezzanotte") return "dalla mezzanotte del giorno stesso";
+  const g = f.apGiorni || 0, o = hhmm(f.apOra || 0);
+  return g === 0 ? `dalle ${o} del giorno stesso` : g === 1 ? `dalle ${o} del giorno prima` : `dalle ${o} di ${g} giorni prima`;
+}
+/* quanti giorni dopo oggi possono già essere prenotabili (per i giorni da mostrare) */
+function giorniInAvanti(){
+  let n = 0;
+  Object.values(CFG.settimana).forEach(fs => Object.values(fs || {}).forEach(f => {
+    n = Math.max(n, f.apTipo === "sempre" ? CFG.giorniAvanti : f.apTipo === "mezzanotte" ? 0 : (f.apGiorni || 0));
+  }));
+  return Math.min(n, MAX_GIORNI_AVANTI);
+}
+/* minuti di apertura di un giorno (unione degli intervalli dalle `da` alla `fine`), per le statistiche */
+function minutiAperti(data){
+  let tot = 0, fino = -1;
+  fasceDi(data).map(f => [f.da, f.fine]).sort((a, b) => a[0] - b[0]).forEach(([a, b]) => {
+    if(b <= fino) return;
+    tot += b - Math.max(a, fino); fino = b;
+  });
+  return tot;
+}

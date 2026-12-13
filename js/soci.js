@@ -1,4 +1,4 @@
-/* Prenota 2P · soci.js — Profilo del socio e gestione soci (solo amministratori) */
+/* Pallino Prenota · soci.js — Profilo del socio e gestione soci (solo amministratori) */
 
 /* ================= profilo ================= */
 function disegnaProfilo(){
@@ -11,6 +11,7 @@ function disegnaProfilo(){
   f.email.value = session.email || "";
   f.livello.innerHTML = LIVELLI.map(l => `<option ${l === S.io.livello ? "selected" : ""}>${l}</option>`).join("");
   $("#tab-soci-btn").hidden = !isAdmin();
+  $("#tab-imp-btn").hidden = !isAdmin();
 }
 $("#form-profilo").addEventListener("submit", async e => {
   e.preventDefault();
@@ -38,13 +39,13 @@ function disegnaSoci(){
   if(!isAdmin()) return;
   const tutti = Object.entries(S.soci).map(([id, s]) => ({id, ...s})).sort((a, b) => a.nome.localeCompare(b.nome, "it"));
   const attesa = tutti.filter(s => s.stato === "attesa");
-  const daConf = [S.oggi, S.domani].flatMap(d => prenDi(d).map(p => ({...p, data: d}))).filter(p => p.stato === "da_confermare")
+  const daConf = S.giorni.flatMap(d => prenDi(d).map(p => ({...p, data: d}))).filter(p => p.stato === "da_confermare")
     .sort((a, b) => (a.data + hhmm(a.min)).localeCompare(b.data + hhmm(b.min)));
   $("#conta-soci").textContent = (attesa.length + daConf.length) || "";
   $("#conta-soci").hidden = !(attesa.length + daConf.length);
   $("#da-confermare").innerHTML = daConf.length ? daConf.map(p => `
     <li class="scheda">
-      <div class="grande"><b>${nomeGiorno(p.data) === "oggi" ? "Oggi" : "Domani"} ${fascia(p.min, durataDi(p))}</b> · Biliardo ${p.tavolo}</div>
+      <div class="grande"><b>${NomeGiorno(p.data)} ${fascia(p.min, durataDi(p))}</b> · Biliardo ${p.tavolo}</div>
       <div><b>${esc(p.titolareNome)}</b> ${p.avversarioNome ? "con <b>" + esc(p.avversarioNome) + "</b>" : "da solo"}</div>
       <button class="btn" data-pren="${p.id}" data-data="${p.data}">Apri</button>
     </li>`).join("") : `<li class="vuoto">Nessuna prenotazione da confermare.</li>`;

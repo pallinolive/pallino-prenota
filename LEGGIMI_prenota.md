@@ -1,6 +1,7 @@
-# Prenota 2P · LEGGIMI
+# Pallino Prenota · LEGGIMI
 
-App web per prenotare i biliardi dell'**ASD Biliardo Seconda Passione**.
+App web per prenotare i biliardi di un circolo, della famiglia **Pallino** (nata per l'ASD Biliardo Seconda Passione, prima copia).
+Nome, logo, colore, numero di biliardi, orari e aperture si decidono nella scheda **Impostazioni** (solo admin).
 Indirizzo: **https://pallinolive.github.io/pallino-prenota/** — repository `pallinolive/pallino-prenota` (dal 13/12/2026, prima `biliardo2p/b2p-prenota`) — copia sul PC in `OneDrive\Biliardo\Prenota\`.
 
 È un applicativo **separato** dal Tabellone Live e dal Gestionale ASD: progetto Firebase, repository e cartella propri.
@@ -20,15 +21,17 @@ Ha in comune con loro solo lo stack (sito statico, JavaScript classico, Firebase
 
 ```
 index.html               pagina unica dell'app
-manuale.html             guida per i soci (indice, colori della griglia, domande frequenti, novità); si apre dal pulsante «?» in alto a destra e da «Come si usa» nel Profilo
+manuale.html             guida per i soci (anche il capitolo «Impostazioni del circolo» per il direttivo) (indice, colori della griglia, domande frequenti, novità); si apre dal pulsante «?» in alto a destra e da «Come si usa» nel Profilo
 statistiche.html         solo rimando ai vecchi collegamenti: apre la scheda Statistiche dell'app (./#statistiche)
-privacy.html             informativa privacy (artt. 13-14 GDPR); le parti evidenziate «da-completare» le compila il direttivo
-manifest.webmanifest     app installabile "Prenota 2P" (scope della cartella del sito, /pallino-prenota/)
-css/prenota.css          colori e caratteri (come il Tabellone Live)
+privacy.html             informativa privacy (artt. 13-14 GDPR); titolare = nome del circolo dalle Impostazioni; le parti evidenziate «da-completare» (indirizzo, codice fiscale, email) vanno ancora scritte a mano per ogni circolo
+manifest.webmanifest     app installabile "Pallino Prenota" (scope della cartella del sito, /pallino-prenota/)
+css/prenota.css          colori e caratteri (come Pallino Live); --home = colore principale del circolo, --on-home = testo sopra
 css/statistiche.css      stile della scheda Statistiche
-js/config.js             Firebase e impostazioni della sala (biliardi, orari, durata, scadenze)
-js/util.js               utilità, stato condiviso, orari nel fuso di Roma
+js/config.js             Firebase, valori fissi (durate, passo, scadenza) e configurazione proposta finché l'admin non salva la sua
+js/util.js               utilità, stato condiviso, orari nel fuso di Roma, fasce e aperture (fasciaDi, apreAlle, testoApertura)
 js/dati.js               login, lettura/scrittura e ascolto in tempo reale via REST
+js/impostazioni.js       lettura pubblica di config e logo, aspetto (nome, logo, colore), scheda Impostazioni
+js/pagine.js             nome, logo e colore del circolo in manuale.html e privacy.html
 js/griglia.js            griglia (oggi/domani), selezione, trascinamento
 js/prenotazione.js       nuova prenotazione, modifica, dettaglio, "Gioco io", annulla, scadenze, prenotazioni degli ospiti
 js/bacheca.js            chi cerca un avversario
@@ -36,7 +39,7 @@ js/soci.js               profilo e gestione soci (admin)
 js/avvio.js              accesso, registrazione, schede, avvio
 js/statistiche.js        scheda Statistiche: calcolo e grafici, esportazione CSV (apriStatistiche() all'apertura della scheda)
 regole_database.json     regole di sicurezza del database
-img/                     logo e icone del circolo
+img/                     logo predefinito pallino-prenota.svg (bilia di Pallino in un calendario) e icone dell'app
 ```
 
 Gli script sono classici (non moduli) e si caricano in ordine; ogni link a js/css ha `?v=AAAAMMGGNN`,
@@ -58,16 +61,25 @@ stesso browser), la scheda passa a rileggere le prenotazioni ogni 15 secondi (`a
 
 | Nodo | Contenuto |
 |---|---|
+| `config` | configurazione del circolo, **leggibile da tutti** (serve già nella pagina di accesso), scritta solo da un admin: `nome` (facoltativo), `colore` (#rrggbb), `tavoli` (1–12), `giorniAvanti` (1–14, per «sempre»), `settimana/<g>/<f>` |
+| `config/settimana/<g>/<f>` | `g` = giorno della settimana, **0 = lunedì … 6 = domenica** (un giorno senza fasce è chiuso); `f` = `f0`…`f3`. Campi: `da`, `al` (primo e ultimo inizio), `fine` (si deve finire entro), in minuti dalla mezzanotte a passi di 30; `apTipo` = `sempre` (dalla mezzanotte di `giorniAvanti` giorni prima), `mezzanotte` (dalle 0 del giorno stesso), `ora` (dalle `apOra` di `apGiorni` giorni prima) |
+| `logo` | logo del circolo come testo `data:image/…` (al massimo ~300 kB, ridotto a 256 px nel browser); leggibile da tutti, scritto solo da un admin. Senza: `img/pallino-prenota.svg` |
 | `soci/<uid>` | `nome`, `livello` (principiante, intermedio, esperto), `stato` (attesa, attivo, sospeso), `ruolo` (socio, admin), `nuovoFinoAl` (AAAA-MM-GG, badge "nuovo socio"), `padrino` (vero/falso), `creato` |
 | `privati/<uid>` | `email` (la vedono solo il socio e gli amministratori) |
-| `prenotazioni/<AAAA-MM-GG>/<id>` | `tavolo`, `min` (minuti dalla mezzanotte), `durata` (minuti), `inizio`/`fine`/`apertura` (ms), `titolare`, `titolareNome`, `avversario` (uid, se socio), `avversarioNome` (anche scritto a mano), `ospite` (vero se l'avversario non è socio), `daOspite` (vero se prenotata da un'utenza ospite), `stato` (aperta, confermata, da_confermare, annullata, scaduta), `livello`, `nota`, `scade` (ms), `partita`, `creata` |
+| `prenotazioni/<AAAA-MM-GG>/<id>` | `tavolo`, `min` (minuti dalla mezzanotte), `durata` (minuti), `inizio`/`fine`/`apertura` (ms), `titolare`, `titolareNome`, `avversario` (uid, se socio), `avversarioNome` (anche scritto a mano), `ospite` (vero se l'avversario non è socio), `g` e `f` (giorno della settimana e fascia, dal 13/12/2026: le regole li usano per controllare orari e apertura), `daOspite` (vero se prenotata da un'utenza ospite), `stato` (aperta, confermata, da_confermare, annullata, scaduta), `livello`, `nota`, `scade` (ms), `partita`, `creata` |
 | `slot/<AAAA-MM-GG>/<tavolo>/<HHMM>` | id della prenotazione che occupa quella mezz'ora: le regole permettono di scriverlo solo se è vuoto, così due prenotazioni non possono sovrapporsi |
 
 ## Regole di funzionamento
 
-- Inizio dalle **8:00** alle **22:00**, a passi di 30 minuti; fine entro le **24:00**.
-- Aperture (ora di Roma): partite che iniziano **prima delle 13** dalle **21 della sera prima**; partite **dalle 13 alle 22** dalle **9 del giorno stesso**.
-  Valgono anche per chi gioca da solo. La griglia mostra oggi e domani.
+- **Orari e aperture** vengono dalla scheda Impostazioni (nodo `config`): per ogni giorno della settimana una o più fasce
+  con primo e ultimo inizio, fine entro, e da quando si prenota. Sopra la griglia l'app scrive le fasce del giorno scelto.
+  I giorni mostrati sono oggi e i successivi che qualche fascia rende già prenotabili (almeno oggi e domani, al massimo 15).
+- Le regole del database controllano ogni prenotazione nuova o spostata: `g` deve essere il giorno della settimana di `inizio`
+  e `min` l'ora di `inizio` (ora di Roma, solare o legale), la fascia `config/settimana/<g>/<f>` deve esistere, `min` tra `da`
+  e `al`, `min + durata` entro `fine`, `tavolo` ≤ `config/tavoli`, e `apertura` deve essere quella della regola della fascia
+  (con un'ora di tolleranza per il cambio d'ora) e già passata (`now >= apertura`).
+- Senza nodo `config` (prima messa in funzione o database nuovo) l'app mostra i valori proposti e un avviso, ma le regole
+  rifiutano le prenotazioni finché un admin non salva le Impostazioni.
 - Si può prenotare anche un orario **già passato di oggi** (partita iniziata o giocata senza prenotare): le caselle sono
   più scure con un filo verde. Le regole accettano una prenotazione fino a 16 ore dopo il suo inizio (`now < inizio + 16 h`).
 - Durata: un tocco propone **2 ore** (o meno, se prima della prenotazione successiva c'è meno spazio); si può allungare,
@@ -85,11 +97,11 @@ stesso browser), la scheda passa a rileggere le prenotazioni ogni 15 secondi (`a
   imposta più).
 - I padrini vedono un avviso quando un nuovo socio cerca un avversario.
 - Niente partite programmate per i giorni successivi (tolte il 24/11/2026 per semplicità): si usa solo «Cerco un avversario».
-- Le regole del database controllano: socio abilitato oppure ospite, aperture (21/9), orario (fino a 16 ore dopo l'inizio), durata e fine,
+- Le regole del database controllano: socio abilitato oppure ospite, aperture e fasce della configurazione, orario (fino a 16 ore dopo l'inizio), durata e fine,
   scadenza, nomi coerenti con la scheda socio, chi può fare cosa (titolare, altro socio, ospite, amministratore).
 - **Statistiche** (scheda dell'app `tab-stat`, per tutti i soci abilitati, non per gli ospiti; si ricarica a ogni apertura):
   settimana, mese o anno con frecce per scorrere i periodi; due viste:
-  - **Circolo** — nessun nome: ore prenotate e occupazione (biliardi × 16 ore di apertura × giorni fino a domani),
+  - **Circolo** — nessun nome: ore prenotate e occupazione (biliardi × ore di apertura di ciascun giorno secondo le Impostazioni attuali, giorni fino a domani),
     prenotazioni, giocatori diversi (solo il numero), annullate; andamento; ore per biliardo; tipo di partita;
     mappa giorni × ore; CSV senza nomi.
   - **Le mie** — solo le partite del socio collegato (titolare o avversario): ore, partite,
@@ -108,15 +120,32 @@ stesso browser), la scheda passa a rileggere le prenotazioni ogni 15 secondi (`a
 - Controllati solo dall'app (non dalle regole): una sola richiesta aperta per socio, niente due partite dello stesso socio
   nello stesso orario.
 
-## Prima messa in funzione
+## Passaggio alla versione con le Impostazioni (13/12/2026, database già in uso)
+
+1. Console Firebase → Realtime Database → Regole: copia le regole attuali in `regole_database.json.bak`, poi incolla e pubblica
+   il nuovo `regole_database.json`.
+2. Subito dopo, apri l'app come admin → scheda **Impostazioni**: controlla i valori proposti (sono quelli di prima: 4 biliardi,
+   8:00–12:30 dalle 21 della sera prima, 13:00–22:00 dalle 9, fine entro le 24, tutti i giorni), scrivi il nome del circolo e tocca **Salva**.
+   Fra il punto 1 e il punto 2 le prenotazioni nuove vengono rifiutate.
+3. Carica il logo del circolo («Carica il logo del circolo») e, se serve, cambia il colore.
+
+## Prima messa in funzione (database nuovo)
 
 1. Pubblica `regole_database.json` nella console (Realtime Database → Regole).
    Per gli ospiti: Authentication → Metodo di accesso → aggiungi **Anonimo** e abilitalo.
 2. Apri l'app e accedi con l'utenza creata nella console: compare "Completa la registrazione"; scrivi nome e cognome.
 3. Nella console, Realtime Database → Dati → `soci` → il tuo UID: cambia `stato` in `attivo` e `ruolo` in `admin`.
-4. Ricarica l'app: compare la scheda **Soci**, da cui approvi gli altri.
+4. Ricarica l'app: compaiono le schede **Admin** (da cui approvi gli altri) e **Impostazioni**: salva la configurazione del circolo.
 
 ## Prove
+
+Le regole non si possono provare con l'emulatore di Firebase da qui (download bloccato): dal 13/12/2026 si provano valutando
+le stesse espressioni di `regole_database.json` in Node contro prenotazioni costruite con le funzioni dell'app (aperture,
+fasce, giorni chiusi, cambio d'ora, biliardi in più, tentativi di falsare apertura o giorno), e nella prova Playwright ogni
+scrittura del Firebase finto passa per quelle espressioni.
+Strumenti in `strumenti/` (non usati dall'app): `node strumenti/prova_regole.js .` (regole);
+`node strumenti/prova_app.js . <cartella schermate>` (app con Firebase finto, serve `npm i playwright-core` e Chromium);
+`strumenti/logo_prenota.py` rifà logo e icone (cairosvg).
 
 Sempre con **dati finti**: lo script Playwright intercetta tutte le chiamate a Firebase (login, lettura, ascolto,
 scritture), quindi non tocca mai il database vero. Le regole non si possono provare senza l'emulatore di Firebase.
@@ -133,6 +162,12 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-13 (2)** — **Configurazione del circolo** nella nuova scheda **Impostazioni** (solo admin): nome, logo (predefinito:
+  bilia di Pallino in un calendario), colore principale, numero di biliardi (1–12), fasce orarie per ogni giorno della settimana
+  con apertura «sempre» (fino a N giorni prima), «dalla mezzanotte» o «dalle ore X di Y giorni prima». Griglia con i giorni già
+  prenotabili (non più solo oggi/domani), giorni chiusi, celle «chiuse» fra le fasce; manuale e informativa con nome e logo
+  del circolo; app installabile «Pallino Prenota» con icone nuove; tolte le immagini del circolo B2P dal repository.
+  Nuovi nodi `config` e `logo`, nuovi campi `g` e `f` nelle prenotazioni. **Regole cambiate** (vedi «Passaggio» sopra).
 - **2026-12-13** — Repository trasferito da `biliardo2p/b2p-prenota` a `pallinolive/pallino-prenota` (passando da
   `enricogalli76`): nuovo indirizzo **https://pallinolive.github.io/pallino-prenota/**; il vecchio non funziona più.
   Da fare nella console Firebase: dominio autorizzato `pallinolive.github.io`. Lo sviluppo prosegue nel progetto Pallino.

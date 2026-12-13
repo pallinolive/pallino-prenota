@@ -1,16 +1,17 @@
-/* Prenota 2P · griglia.js — Situazione dei biliardi (oggi o domani): righe = mezz'ore, colonne = biliardi.
-   Un tocco su uno spazio libero propone 2 ore (o meno, se dopo c'è un'altra prenotazione);
+/* Pallino Prenota · griglia.js — Situazione dei biliardi di un giorno: righe = mezz'ore, colonne = biliardi.
+   Orari e aperture vengono dalle fasce del giorno della settimana (scheda Impostazioni).
+   Un tocco su uno spazio libero propone 2 ore (o meno, se dopo c'è un'altra prenotazione o la fascia finisce prima);
    la selezione si allunga, accorcia e sposta trascinandola oppure con i pulsanti della barra. */
 
 const STEP = () => SALA.passo;
-const PRIMO = () => minuti(SALA.primoInizio);
-const ULTIMO = () => minuti(SALA.ultimoInizio);
-const CHIUDE = () => minuti(SALA.chiusura);
-const TAVOLI = () => Array.from({length: SALA.tavoli}, (_, i) => i + 1);
+/* primo orario e chiusura del giorno (dalla prima fascia all'ultima): le righe della griglia */
+const PRIMO = data => Math.min(...fasceDi(data).map(f => f.da));
+const CHIUDE = data => Math.max(...fasceDi(data).map(f => f.fine));
+const TAVOLI = () => Array.from({length: CFG.tavoli}, (_, i) => i + 1);
 const scaduta = p => p.stato === "aperta" && p.scade && p.scade <= Date.now();
 /* si può prenotare adesso una partita che inizia alle "min" del giorno "data"? */
 /* anche un orario già passato di oggi (partita iniziata o giocata senza prenotare): la casella è evidenziata a parte */
-const prenotabile = (data, min) => Date.now() >= apreAlle(data, min) && min >= PRIMO() && min <= ULTIMO();
+const prenotabile = (data, min) => Date.now() >= apreAlle(data, min);
 
 /* prenotazioni che occupano i biliardi in un giorno (le richieste scadute non contano più) */
 function prenDi(data){
@@ -43,34 +44,42 @@ function disegnaGriglia(){
   if(!S.giorno) return;
   if(trascina){ daRidisegnare = true; return; }
   const data = S.giorno, lista = prenDi(data), ora = Date.now();
-  $$(".scegli-giorno button").forEach(b => b.classList.toggle("attivo", b.dataset.giorno === data));
-  $("#giorno-oggi").textContent = "Oggi · " + dataBreve(S.oggi);
-  $("#giorno-domani").textContent = "Domani · " + dataBreve(S.domani);
+  disegnaGiorni();
+  disegnaAvvisoConfig();
 
   /* avviso per i padrini: nuovi soci che cercano un avversario */
-  const nuovi = S.ospite ? [] : [S.oggi, S.domani].flatMap(d => prenDi(d).map(p => ({...p, d})))
+  const nuovi = S.ospite ? [] : S.giorni.flatMap(d => prenDi(d).map(p => ({...p, d})))
     .filter(p => p.stato === "aperta" && nuovoSocio(p.titolare) && p.titolare !== S.uid);
   $("#avviso-padrini").hidden = !(S.io && S.io.padrino && nuovi.length);
   $("#avviso-padrini").innerHTML = nuovi.length === 1
     ? `<b>${esc(nuovi[0].titolareNome)}</b>, nuovo socio, cerca un avversario ${nomeGiorno(nuovi[0].d)} alle ${hhmm(nuovi[0].min)}.`
     : `${nuovi.length} nuovi soci cercano un avversario: guarda «Avversari».`;
 
-  const righe = [];
-  for(let m = PRIMO(); m < CHIUDE(); m += STEP()) righe.push(m);
-  const g = $("#griglia");
-  g.style.gridTemplateColumns = `3.4rem repeat(${SALA.tavoli}, 1fr)`;
+  const g = $("#griglia"), fs = fasceDi(data);
+  $("#regole-giorno").innerHTML = fs.length
+    ? fs.map(f => `Partite che iniziano <b>dalle ${hhmm(f.da)} alle ${hhmm(f.al)}</b>${f.fine < 1440 ? ` (fine entro le ${hhmm(f.fine)})` : ""}: si prenotano ${testoApertura(f)}.`).join("<br>")
+    : "";
+  $("#chiuso").hidden = !!fs.length;
+  $("#chiuso").textContent = `${NomeGiorno(data)} il circolo è chiuso: non ci sono orari prenotabili.`;
+  g.hidden = !fs.length;
+  if(!fs.length){ g.innerHTML = ""; aggiornaSel(); return; }
+  const righe = [], primo = PRIMO(data);
+  for(let m = primo; m < CHIUDE(data); m += STEP()) righe.push(m);
+  g.style.gridTemplateColumns = `3.4rem repeat(${CFG.tavoli}, 1fr)`;
   g.style.gridTemplateRows = `auto repeat(${righe.length}, var(--riga))`;
-  const riga = m => (m - PRIMO()) / STEP() + 2;
+  const riga = m => (m - primo) / STEP() + 2;
+  /* mezz'ore in cui la sala è aperta (dentro una fascia, dall'inizio alla fine) */
+  const aperta = m => fs.some(f => m >= f.da && m < f.fine);
 
   let h = `<div class="intest"></div>` + TAVOLI().map(t => `<div class="intest">Biliardo ${t}</div>`).join("");
   righe.forEach(m => {
     h += `<div class="ora" style="grid-row:${riga(m)}">${m % 60 === 0 ? hhmm(m) : ""}</div>`;
     TAVOLI().forEach(t => {
       if(occupato(lista, t, m, m + STEP())) return;
-      const ok = prenotabile(data, m), passato = msRoma(data, m) <= ora;
+      const f = fasciaDi(data, m), ok = f && prenotabile(data, m), passato = msRoma(data, m) <= ora;
       h += ok
         ? `<button class="cella libera${passato ? " passata" : ""}" style="grid-row:${riga(m)};grid-column:${t + 1}" data-t="${t}" data-m="${m}" aria-label="Biliardo ${t} alle ${hhmm(m)}${passato ? " (orario già passato)" : ""}"></button>`
-        : `<div class="cella ${passato || m > ULTIMO() ? "no" : "presto"}" style="grid-row:${riga(m)};grid-column:${t + 1}"></div>`;
+        : `<div class="cella ${!aperta(m) ? "chiusa" : passato || !f ? "no" : "presto"}" style="grid-row:${riga(m)};grid-column:${t + 1}"></div>`;
     });
   });
   lista.forEach(p => {
@@ -98,33 +107,53 @@ $("#griglia").addEventListener("click", e => {
   if(c) return nuovaSelezione(+c.dataset.t, +c.dataset.m);
   const p = e.target.closest(".pren");
   if(p && p.classList.contains("occupato")) return toast("Biliardo già prenotato");
+  const c2 = e.target.closest(".cella.presto");
+  if(c2){ const f = fasciaDi(S.giorno, minutiCella(c2)); if(f) toast(`Non ancora prenotabile: si prenota ${testoApertura(f)}`); }
   if(p) apriDettaglio(S.giorno, p.dataset.id);
 });
-$$(".scegli-giorno button").forEach(b => b.addEventListener("click", () => {
+/* minuto di una cella non prenotabile, dalla sua riga nella griglia */
+function minutiCella(c){ const r = parseInt(c.style.gridRow, 10); return PRIMO(S.giorno) + (r - 2) * STEP(); }
+
+/* pulsanti dei giorni: oggi, domani e i successivi già (o presto) prenotabili */
+function disegnaGiorni(){
+  const box = $("#scegli-giorno"), firma = S.giorni.join() + "|" + S.giorno;
+  if(box.dataset.firma === firma) return;
+  box.dataset.firma = firma;
+  box.innerHTML = S.giorni.map(d => `<button type="button" data-giorno="${d}" class="${d === S.giorno ? "attivo" : ""}${fasceDi(d).length ? "" : " chiuso"}">
+    ${d === S.oggi ? "Oggi" : d === S.domani ? "Domani" : dataBreve(d).replace(/^(\S+)/, s => s.charAt(0).toUpperCase() + s.slice(1))}
+    <small>${d === S.oggi || d === S.domani ? dataBreve(d) : ""}</small></button>`).join("");
+  const att = box.querySelector(".attivo");
+  if(att) box.scrollLeft = Math.max(0, att.offsetLeft - box.offsetLeft - 40);
+}
+$("#scegli-giorno").addEventListener("click", e => {
+  const b = e.target.closest("button[data-giorno]");
+  if(!b) return;
   S.giorno = b.dataset.giorno;
   if(S.sel && S.sel.data !== S.giorno) S.sel = null;
   disegnaGriglia();
-}));
+});
 
 /* ================= selezione ================= */
 function erroreSel(s){
-  const lista = prenDi(s.data);
-  if(s.min < PRIMO()) return `Si può iniziare dalle ${SALA.primoInizio}`;
-  if(s.min > ULTIMO()) return `L'ultimo inizio è alle ${SALA.ultimoInizio}`;
+  const lista = prenDi(s.data), fs = fasceDi(s.data), f = fasciaDi(s.data, s.min);
+  if(!fs.length) return `${NomeGiorno(s.data)} il circolo è chiuso`;
+  if(!f){
+    const dopo = fs.find(x => x.da > s.min);
+    return dopo ? `A quest'ora non si può iniziare: prossimo inizio alle ${hhmm(dopo.da)}` : `L'ultimo inizio è alle ${hhmm(fs[fs.length - 1].al)}`;
+  }
   if(s.durata < SALA.durataMin) return `Durata minima ${testoDurata(SALA.durataMin)}`;
   if(s.durata > SALA.durataMax) return `Durata massima ${testoDurata(SALA.durataMax)}`;
-  if(s.min + s.durata > CHIUDE()) return `Si deve finire entro le ${SALA.chiusura}`;
-  if(s.tavolo < 1 || s.tavolo > SALA.tavoli) return "Biliardo non valido";
-  if(Date.now() < apreAlle(s.data, s.min))
-    return s.min < minuti(SALA.mattinoFinoA) ? `Il mattino si prenota dalle ${SALA.aperturaMattino} della sera prima`
-                                             : `Si prenota dalle ${SALA.aperturaPomeriggio} del giorno stesso`;
+  if(s.min + s.durata > f.fine) return `Si deve finire entro le ${hhmm(f.fine)}`;
+  if(s.tavolo < 1 || s.tavolo > CFG.tavoli) return "Biliardo non valido";
+  if(Date.now() < apreAlle(s.data, s.min, f)) return `Non ancora prenotabile: si prenota ${testoApertura(f)}`;
   if(occupato(lista, s.tavolo, s.min, s.min + s.durata, s.id)) return "Si sovrappone a un'altra prenotazione";
   return "";
 }
 function nuovaSelezione(tavolo, min){
   const lista = prenDi(S.giorno);
   let d = STEP();
-  while(d < SALA.durata && min + d + STEP() <= CHIUDE() && !occupato(lista, tavolo, min, min + d + STEP())) d += STEP();
+  const fine = (fasciaDi(S.giorno, min) || {fine: CHIUDE(S.giorno)}).fine;
+  while(d < SALA.durata && min + d + STEP() <= fine && !occupato(lista, tavolo, min, min + d + STEP())) d += STEP();
   S.sel = {data: S.giorno, tavolo, min, durata: d, id: null};
   disegnaGriglia();
 }
@@ -142,7 +171,7 @@ function aggiornaSel(){
   $("#sel-avanti").textContent = s.id ? "Salva la modifica" : "Avanti";
   const el = $("#griglia .selezione");
   if(el){
-    el.style.gridRow = `${(s.min - PRIMO()) / STEP() + 2} / span ${s.durata / STEP()}`;
+    el.style.gridRow = `${(s.min - PRIMO(s.data)) / STEP() + 2} / span ${s.durata / STEP()}`;
     el.style.gridColumn = String(s.tavolo + 1);
     el.classList.toggle("errata", !!err);
     el.querySelector(".sel-testo").textContent = fascia(s.min, s.durata);

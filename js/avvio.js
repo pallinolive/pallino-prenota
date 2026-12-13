@@ -1,4 +1,4 @@
-/* Prenota 2P · avvio.js — Accesso, registrazione, schede e avvio dell'app */
+/* Pallino Prenota · avvio.js — Accesso, registrazione, schede e avvio dell'app */
 
 function mostra(id){ ["accesso", "completa", "attesa", "app"].forEach(s => $("#" + s).hidden = s !== id); }
 
@@ -60,6 +60,7 @@ $$("nav button").forEach(b => b.addEventListener("click", () => {
   $$(".tab").forEach(t => t.hidden = t.id !== b.dataset.tab);
   if(b.dataset.tab === "tab-soci") caricaEmail();
   if(b.dataset.tab === "tab-stat") apriStatistiche();
+  if(b.dataset.tab === "tab-impostazioni") apriImpostazioni();
   window.scrollTo(0, 0);
 }));
 
@@ -128,24 +129,27 @@ function avviaOspite(){
   ascoltaTutto();
 }
 
+/* giorni mostrati: oggi e i successivi che le fasce rendono prenotabili (almeno oggi e domani) */
 function giorni(){
   S.oggi = adesso().data;
   S.domani = piuGiorni(S.oggi, 1);
-  if(S.giorno !== S.oggi && S.giorno !== S.domani) S.giorno = S.oggi;
+  S.giorni = Array.from({length: Math.max(1, giorniInAvanti()) + 1}, (_, i) => piuGiorni(S.oggi, i));
+  if(!S.giorni.includes(S.giorno)) S.giorno = S.oggi;
   $("#oggi").textContent = dataLunga(S.oggi);
-  $("#giorno-oggi").dataset.giorno = S.oggi;
-  $("#giorno-domani").dataset.giorno = S.domani;
 }
-/* Una sola connessione in tempo reale per scheda (prenotazioni, o caselle per gli ospiti, di oggi e domani):
+/* Una sola connessione in tempo reale per scheda (prenotazioni, o caselle per gli ospiti, da oggi ai giorni prenotabili):
    il browser ne concede poche verso lo stesso indirizzo e oltre quel numero le prenotazioni restavano in coda.
    I soci cambiano di rado: si rileggono ogni 30 secondi e subito dopo ogni scrittura.
    Se la connessione in tempo reale non parte entro 12 secondi, anche le prenotazioni si rileggono (ogni 15 s). */
-const ULTIMI_DUE = '&orderBy="$key"&limitToLast=2';
+/* soci: le giornate da oggi in poi; ospiti: le ultime giornate (le regole ne permettono al massimo 15) */
+const DA_OGGI = () => `&orderBy="$key"&startAt="${S.oggi}"`;
+const ULTIME = () => `&orderBy="$key"&limitToLast=${S.giorni.length}`;
+const soloGiorni = (v, f = x => x || {}) => Object.fromEntries(S.giorni.map(d => [d, f((v || {})[d])]));
 function ascoltaTutto(){
   giorni();
   /* i dati già mostrati restano finché arrivano quelli nuovi: niente griglia vuota quando la finestra torna in vista */
   if(S.ospite){
-    ascoltaORileggi("slot", "slot", ULTIMI_DUE, v => { v = v || {}; S.slot = {[S.oggi]: v[S.oggi] || {}, [S.domani]: v[S.domani] || {}}; disegnaTutto(); });
+    ascoltaORileggi("slot", "slot", ULTIME(), v => { S.slot = soloGiorni(v); disegnaTutto(); });
     caricaMie();
     return;
   }
@@ -155,7 +159,7 @@ function ascoltaTutto(){
     if(!io || io.stato !== "attivo"){ esci(); return; }
     S.io = io; disegnaProfilo(); disegnaTutto();
   }, 30000);
-  ascoltaORileggi("pren", "prenotazioni", ULTIMI_DUE, v => { v = v || {}; S.pren = {[S.oggi]: giornataUniforme(v[S.oggi]), [S.domani]: giornataUniforme(v[S.domani])}; disegnaTutto(); });
+  ascoltaORileggi("pren", "prenotazioni", DA_OGGI(), v => { S.pren = soloGiorni(v, giornataUniforme); disegnaTutto(); });
 }
 
 /* Una scheda non in primo piano chiude i suoi ascolti: il browser permette poche connessioni
@@ -166,14 +170,16 @@ document.addEventListener("visibilitychange", () => {
   else ascoltaTutto();
 });
 
-/* ogni 30 secondi: cambio di giorno, aperture delle 9 e delle 21, scadenze */
+/* ogni 30 secondi: cambio di giorno, aperture, scadenze; ogni minuto la configurazione del circolo */
 let giri = 0;
 setInterval(() => {
+  if(++giri % 2 === 0) caricaConfig();
   if(!S.io) return;
   if(adesso().data !== S.oggi){ chiudiAscolti(); ascoltaTutto(); return; }
-  if(S.ospite && ++giri % 4 === 0) caricaMie();
+  if(S.ospite && giri % 4 === 0) caricaMie();
   disegnaTutto();
 }, 30000);
 
 $("#form-registrati").livello.innerHTML = LIVELLI.map(l => `<option>${l}</option>`).join("");
-avvia();
+caricaLogo();
+caricaConfig().finally(avvia);

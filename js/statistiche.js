@@ -1,4 +1,4 @@
-/* Prenota 2P · statistiche.js — Scheda «Statistiche» dell'app, per tutti i soci abilitati (non per gli ospiti).
+/* Pallino Prenota · statistiche.js — Scheda «Statistiche» dell'app, per tutti i soci abilitati (non per gli ospiti).
    Due viste: «Circolo» (solo numeri complessivi, nessun nome) e «Le mie» (le partite del socio collegato, con i suoi avversari).
    Legge le prenotazioni del periodo con una sola richiesta (ordinate per data) e calcola tutto nel browser. */
 
@@ -7,10 +7,8 @@ const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "lug
 const ST = {tipo: "mese", vista: "circolo", rif: null, righe: [], per: null};
 const IO = () => session && session.uid;
 const statMia = x => x.titolare === IO() || x.avversario === IO();
-const ORE_APERTURA = () => (minuti(SALA.chiusura) - minuti(SALA.primoInizio)) / 60;
 const fmt1 = n => n.toLocaleString("it-IT", {maximumFractionDigits: 1});
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
-const giornoSett = d => (new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7;   /* 0 = lunedì */
 
 /* ================= periodo ================= */
 function periodo(){
@@ -89,7 +87,8 @@ function barreOrizzontali(voci){
 function disegna(){
   const p = ST.per, mie = ST.vista === "mie", righe = mie ? ST.righe.filter(statMia) : ST.righe, val = righe.filter(valida);
   const ore = val.reduce((s, x) => s + durataDi(x) / 60, 0);
-  const oreDisp = SALA.tavoli * ORE_APERTURA() * p.giorni.length;
+  /* ore disponibili: biliardi × ore di apertura di ciascun giorno (secondo gli orari attuali delle Impostazioni) */
+  const oreDisp = CFG.tavoli * p.giorni.reduce((s, d) => s + minutiAperti(d) / 60, 0);
   const annullate = righe.filter(x => x.stato === "annullata").length;
   const giocatori = new Set(val.flatMap(x => [x.titolare, x.avversario]).filter(u => u && u !== "anonimo"));
 
@@ -132,7 +131,7 @@ function disegna(){
       const v = val.filter(x => x.data === d).reduce((s, x) => s + durataDi(x) / 60, 0);
       const g = +d.slice(8);
       voci.push({valore: v, etichetta: ST.tipo === "settimana" ? GIORNI_SETT[giornoSett(d)] + " " + g : (g === 1 || g % 5 === 0 ? String(g) : ""),
-        tip: mie ? `${dataLunga(d)}: ${fmt1(v)} ore` : `${dataLunga(d)}: ${fmt1(v)} ore (${pct(v, SALA.tavoli * ORE_APERTURA())}% di occupazione)`});
+        tip: mie ? `${dataLunga(d)}: ${fmt1(v)} ore` : `${dataLunga(d)}: ${fmt1(v)} ore (${pct(v, CFG.tavoli * minutiAperti(d) / 60)}% di occupazione)`});
     }
     $("#andamento-unita").textContent = "per giorno";
   }
@@ -140,8 +139,8 @@ function disegna(){
   $("#andamento").innerHTML = barreVerticali(voci, "ore");
 
   /* per biliardo */
-  const oreTav = Array.from({length: SALA.tavoli}, (_, i) => val.filter(x => x.tavolo === i + 1).reduce((s, x) => s + durataDi(x) / 60, 0));
-  const dispTav = ORE_APERTURA() * p.giorni.length;
+  const oreTav = Array.from({length: CFG.tavoli}, (_, i) => val.filter(x => x.tavolo === i + 1).reduce((s, x) => s + durataDi(x) / 60, 0));
+  const dispTav = p.giorni.reduce((s, d) => s + minutiAperti(d) / 60, 0);
   $("#titolo-biliardo").textContent = mie ? "Su quali biliardi" : "Per biliardo";
   $("#per-biliardo").innerHTML = barreOrizzontali(oreTav.map((v, i) => mie ? ({
     nome: "Biliardo " + (i + 1), valore: v, testo: `${fmt1(v)} h · ${pct(v, ore)}%`,
@@ -157,7 +156,10 @@ function disegna(){
     nome: t, valore: n, testo: `${n} · ${pct(n, val.length)}%`, tip: `${t}: ${n} prenotazioni (${pct(n, val.length)}%)`}))) : `<p class="meta">Nessuna prenotazione nel periodo.</p>`;
 
   /* mappa giorni × ore */
-  const oraDa = minuti(SALA.primoInizio) / 60, oraA = minuti(SALA.chiusura) / 60;
+  /* ore da mostrare: dal primo inizio all'ultima chiusura della settimana */
+  const tutte = [0, 1, 2, 3, 4, 5, 6].flatMap(fasceSett);
+  const oraDa = tutte.length ? Math.floor(Math.min(...tutte.map(f => f.da)) / 60) : 8;
+  const oraA = tutte.length ? Math.ceil(Math.max(...tutte.map(f => f.fine)) / 60) : 24;
   const ore24 = Array.from({length: oraA - oraDa}, (_, i) => oraDa + i);
   const conta = Array.from({length: 7}, () => ore24.map(() => 0));
   const giorniPer = Array(7).fill(0);
@@ -170,7 +172,7 @@ function disegna(){
     }
   });
   /* circolo: occupazione media (ore / ore disponibili); le mie: ore giocate in quella fascia */
-  const quota = (v, gs) => mie ? v : (SALA.tavoli * giorniPer[gs] ? v / (SALA.tavoli * giorniPer[gs]) : 0);
+  const quota = (v, gs) => mie ? v : (CFG.tavoli * giorniPer[gs] ? v / (CFG.tavoli * giorniPer[gs]) : 0);
   const qMax = Math.max(mie ? 0.5 : 0.01, ...conta.flatMap((riga, gs) => riga.map(v => quota(v, gs))));
   $("#titolo-mappa").textContent = mie ? "Quando gioco" : "Quando si gioca";
   $("#nota-mappa").textContent = mie ? "Le tue ore per giorno della settimana e ora: più il colore è acceso, più ci giochi. Passa sopra una casella per il valore."

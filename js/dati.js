@@ -1,4 +1,4 @@
-/* Prenota 2P · dati.js — Accesso (Firebase Auth via REST) e database (Realtime Database via REST)
+/* Pallino Prenota · dati.js — Accesso (Firebase Auth via REST) e database (Realtime Database via REST)
    Niente SDK: login, scritture e ascolto in tempo reale passano dalle API web di Firebase,
    come nel Tabellone Live. La password non viene mai salvata: nel browser resta solo la sessione. */
 
