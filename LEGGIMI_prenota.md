@@ -1,7 +1,7 @@
 # Prenota 2P · LEGGIMI
 
 App web per prenotare i biliardi dell'**ASD Biliardo Seconda Passione**.
-Indirizzo: **https://biliardo2p.github.io/b2p-prenota/** — repository `biliardo2p/b2p-prenota` — copia sul PC in `OneDrive\Biliardo\Prenota\`.
+Indirizzo: **https://pallinolive.github.io/pallino-prenota/** — repository `pallinolive/pallino-prenota` (dal 13/12/2026, prima `biliardo2p/b2p-prenota`) — copia sul PC in `OneDrive\Biliardo\Prenota\`.
 
 È un applicativo **separato** dal Tabellone Live e dal Gestionale ASD: progetto Firebase, repository e cartella propri.
 Ha in comune con loro solo lo stack (sito statico, JavaScript classico, Firebase via REST).
@@ -13,7 +13,7 @@ Ha in comune con loro solo lo stack (sito statico, JavaScript classico, Firebase
 | Progetto | `b2p-prenota` (piano gratuito Spark, account privato di Enrico, trasferibile al circolo) |
 | Database | Realtime Database `https://b2p-prenota-default-rtdb.europe-west1.firebasedatabase.app` |
 | Accesso | Authentication email/password, registrazione aperta **con approvazione**; provider **Anonimo** per gli ospiti |
-| Domini autorizzati | `biliardo2p.github.io` |
+| Domini autorizzati | `pallinolive.github.io` (da aggiungere nella console al trasferimento del 13/12/2026; `biliardo2p.github.io` si può togliere) |
 | Regole | `regole_database.json`: si incollano e si pubblicano **a mano** nella console (Realtime Database → Regole), dopo averne salvata una copia `.bak` |
 
 ## File
@@ -23,7 +23,7 @@ index.html               pagina unica dell'app
 manuale.html             guida per i soci (indice, colori della griglia, domande frequenti, novità); si apre dal pulsante «?» in alto a destra e da «Come si usa» nel Profilo
 statistiche.html         solo rimando ai vecchi collegamenti: apre la scheda Statistiche dell'app (./#statistiche)
 privacy.html             informativa privacy (artt. 13-14 GDPR); le parti evidenziate «da-completare» le compila il direttivo
-manifest.webmanifest     app installabile "Prenota 2P" (scope /b2p-prenota/)
+manifest.webmanifest     app installabile "Prenota 2P" (scope della cartella del sito, /pallino-prenota/)
 css/prenota.css          colori e caratteri (come il Tabellone Live)
 css/statistiche.css      stile della scheda Statistiche
 js/config.js             Firebase e impostazioni della sala (biliardi, orari, durata, scadenze)
@@ -40,7 +40,7 @@ img/                     logo e icone del circolo
 ```
 
 Gli script sono classici (non moduli) e si caricano in ordine; ogni link a js/css ha `?v=AAAAMMGGNN`,
-da aumentare a ogni modifica. Le chiavi salvate nel browser hanno prefisso `b2pp_` (il dominio è lo stesso del Tabellone).
+da aumentare a ogni modifica. Le chiavi salvate nel browser hanno prefisso `b2pp_` (il dominio pallinolive.github.io è lo stesso di Pallino Live, che usa `pallino_`).
 Nel browser resta solo la sessione (gettone e gettone di rinnovo), **mai la password**.
 
 Connessioni: il Realtime Database via REST usa connessioni HTTP/1.1 e il browser ne permette circa 6 contemporanee verso
@@ -133,6 +133,10 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-13** — Repository trasferito da `biliardo2p/b2p-prenota` a `pallinolive/pallino-prenota` (passando da
+  `enricogalli76`): nuovo indirizzo **https://pallinolive.github.io/pallino-prenota/**; il vecchio non funziona più.
+  Da fare nella console Firebase: dominio autorizzato `pallinolive.github.io`. Lo sviluppo prosegue nel progetto Pallino.
+  Codice e regole invariati.
 - **2026-12-03** — Pulsante **«?»** in alto a destra (`a.aiuto` in `index.html`, stile in `css/prenota.css`), sempre visibile
   anche nella pagina di accesso e per gli ospiti: apre `manuale.html`. Guida riscritta: indice, com'è fatta l'app,
   colori della griglia, spostare/annullare, Statistiche per tutti, domande frequenti. Regole invariate.
