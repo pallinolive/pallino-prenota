@@ -4,15 +4,15 @@
    Nome, logo, colore, biliardi e orari NON sono qui: li decide l'amministratore nella scheda Impostazioni
    (nodi `config` e `logo` del database). Qui sotto ci sono solo i valori proposti finché non li salva. */
 
-/* ================= Firebase (una copia per circolo: questo è il progetto b2p-prenota) ================= */
+/* ================= Firebase (una copia per circolo: questo è il progetto pallino-prenota) ================= */
 const FIREBASE = {
-  apiKey: "AIzaSyA71deNYIychc_P8tPWLQnHl4V-h-_H7Ds",
-  authDomain: "b2p-prenota.firebaseapp.com",
-  databaseURL: "https://b2p-prenota-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "b2p-prenota",
-  storageBucket: "b2p-prenota.firebasestorage.app",
-  messagingSenderId: "139847805500",
-  appId: "1:139847805500:web:246b398e3d590d59e0f139"
+  apiKey: "AIzaSyCw9wUGsd8lDOMnPYbgkCGfML0fgZKUhAA",
+  authDomain: "pallino-prenota.firebaseapp.com",
+  databaseURL: "https://pallino-prenota-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "pallino-prenota",
+  storageBucket: "pallino-prenota.firebasestorage.app",
+  messagingSenderId: "995569390822",
+  appId: "1:995569390822:web:5b8f0a26418c0be84b5727"
 };
 
 const PRODOTTO = "Pallino Prenota";
@@ -48,5 +48,5 @@ const CONFIG_PROPOSTA = {
   settimana: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(g => [g, JSON.parse(JSON.stringify(FASCE_PROPOSTE))]))
 };
 
-/* prefisso delle chiavi salvate nel browser (scelto quando l'app stava sul dominio di Pallino Live; non cambiarlo: i soci dovrebbero rientrare) */
-const KEY = "b2pp_";
+/* prefisso delle chiavi salvate nel browser (cambiarlo fa uscire tutti gli utenti: dovrebbero rientrare) */
+const KEY = "pprenota_";

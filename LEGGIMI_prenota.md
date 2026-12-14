@@ -13,8 +13,8 @@ Ha in comune con loro solo lo stack (sito statico, JavaScript classico, Firebase
 
 | Voce | Valore |
 |---|---|
-| Progetto | `b2p-prenota` (piano gratuito Spark, account privato di Enrico, trasferibile al circolo) |
-| Database | Realtime Database `https://b2p-prenota-default-rtdb.europe-west1.firebasedatabase.app` |
+| Progetto | `pallino-prenota` (dal 14/12/2026; prima `b2p-prenota`, da eliminare) — piano gratuito Spark, account privato di Enrico, trasferibile al circolo |
+| Database | Realtime Database `https://pallino-prenota-default-rtdb.europe-west1.firebasedatabase.app` |
 | Accesso | Authentication email/password, registrazione aperta **con approvazione**; provider **Anonimo** per gli ospiti |
 | Domini autorizzati | `prenota.pallino.org` (oltre ai tre predefiniti di Firebase); tutti gli indirizzi `*.github.io` usati in passato si tolgono |
 | Regole | `regole_database.json`: si incollano e si pubblicano **a mano** nella console (Realtime Database → Regole), dopo averne salvata una copia `.bak` |
@@ -45,7 +45,7 @@ img/                     logo predefinito pallino-prenota.svg (bilia di Pallino 
 ```
 
 Gli script sono classici (non moduli) e si caricano in ordine; ogni link a js/css ha `?v=AAAAMMGGNN`,
-da aumentare a ogni modifica. Le chiavi salvate nel browser hanno prefisso `b2pp_` (scelto quando l'app stava sullo stesso dominio di Pallino Live, che usa `pallino_`; lasciato così per non far rientrare i soci).
+da aumentare a ogni modifica. Le chiavi salvate nel browser hanno prefisso `pprenota_` (prima `b2pp_`; Pallino Live usa `pallino_`).
 Nel browser resta solo la sessione (gettone e gettone di rinnovo), **mai la password**.
 
 Connessioni: il Realtime Database via REST usa connessioni HTTP/1.1 e il browser ne permette circa 6 contemporanee verso
@@ -164,7 +164,9 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
-- **2026-12-14 (2)** — Indirizzo definitivo **https://prenota.pallino.org/**: dominio `pallino.org` di Enrico (registrato presso
+- **2026-12-14 (2)** — Nuovo progetto Firebase **`pallino-prenota`** (database vuoto, si riparte da zero; il vecchio `b2p-prenota`
+  compariva nelle email di accesso e nel link di cambio password). Prefisso delle chiavi del browser `pprenota_`.
+  Indirizzo definitivo **https://prenota.pallino.org/**: dominio `pallino.org` di Enrico (registrato presso
   Tophost), un sottodominio per ogni app della famiglia (ogni sottodominio è un'origine separata, quindi niente conflitti fra
   app installabili). Repository riportato in `pallinolive/pallino-prenota`. App non ancora in uso: nessuna migrazione per gli utenti;
   manuale ripartito da zero (Novità con la sola prima versione).
