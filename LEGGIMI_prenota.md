@@ -2,7 +2,8 @@
 
 App web per prenotare i biliardi di un circolo, della famiglia **Pallino** (nata per l'ASD Biliardo Seconda Passione, prima copia).
 Nome, logo, colore, numero di biliardi, orari e aperture si decidono nella scheda **Impostazioni** (solo admin).
-Indirizzo: **https://pallinolive.github.io/pallino-prenota/** — repository `pallinolive/pallino-prenota` (dal 13/12/2026, prima `biliardo2p/b2p-prenota`) — copia sul PC in `OneDrive\Biliardo\Prenota\`.
+Indirizzo: **https://pallino-prenota.github.io/** — repository `Pallino-Prenota/pallino-prenota.github.io` (organizzazione propria dal 14/12/2026;
+prima `pallinolive/pallino-prenota`, `biliardo2p/b2p-prenota`) — copia sul PC in `OneDrive\Biliardo\Pallino\Pallino Prenota\`.
 
 È un applicativo **separato** dal Tabellone Live e dal Gestionale ASD: progetto Firebase, repository e cartella propri.
 Ha in comune con loro solo lo stack (sito statico, JavaScript classico, Firebase via REST).
@@ -14,7 +15,7 @@ Ha in comune con loro solo lo stack (sito statico, JavaScript classico, Firebase
 | Progetto | `b2p-prenota` (piano gratuito Spark, account privato di Enrico, trasferibile al circolo) |
 | Database | Realtime Database `https://b2p-prenota-default-rtdb.europe-west1.firebasedatabase.app` |
 | Accesso | Authentication email/password, registrazione aperta **con approvazione**; provider **Anonimo** per gli ospiti |
-| Domini autorizzati | `pallinolive.github.io` (da aggiungere nella console al trasferimento del 13/12/2026; `biliardo2p.github.io` si può togliere) |
+| Domini autorizzati | `pallino-prenota.github.io` (aggiunto con lo spostamento del 14/12/2026; `pallinolive.github.io` e `biliardo2p.github.io` si possono togliere) |
 | Regole | `regole_database.json`: si incollano e si pubblicano **a mano** nella console (Realtime Database → Regole), dopo averne salvata una copia `.bak` |
 
 ## File
@@ -43,7 +44,7 @@ img/                     logo predefinito pallino-prenota.svg (bilia di Pallino 
 ```
 
 Gli script sono classici (non moduli) e si caricano in ordine; ogni link a js/css ha `?v=AAAAMMGGNN`,
-da aumentare a ogni modifica. Le chiavi salvate nel browser hanno prefisso `b2pp_` (il dominio pallinolive.github.io è lo stesso di Pallino Live, che usa `pallino_`).
+da aumentare a ogni modifica. Le chiavi salvate nel browser hanno prefisso `b2pp_` (scelto quando l'app stava sullo stesso dominio di Pallino Live, che usa `pallino_`; lasciato così per non far rientrare i soci).
 Nel browser resta solo la sessione (gettone e gettone di rinnovo), **mai la password**.
 
 Connessioni: il Realtime Database via REST usa connessioni HTTP/1.1 e il browser ne permette circa 6 contemporanee verso
@@ -162,6 +163,11 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-14** — Spostata su un'**origine propria**: organizzazione GitHub `Pallino-Prenota`, repository
+  `pallino-prenota.github.io`, indirizzo **https://pallino-prenota.github.io/**. Motivo: su Android un'app installabile annidata
+  nell'ambito di un'altra (qui Pallino Live, scope `/`) sostituisce quella già installata se viene installata dopo (prova del
+  13/12/2026). Il vecchio indirizzo non funziona più; chi ha installato l'app la reinstalla e rientra una volta (spazio del
+  browser nuovo). Da fare nella console Firebase: dominio autorizzato `pallino-prenota.github.io`. Codice e regole invariati.
 - **2026-12-13 (4)** — Annullato il (3): manifest di nuovo collegato, per una prova sul telefono (installare prima Prenota,
   poi Pallino Live). Regia (`/regia/`) convive con Live pur essendo annidata come Prenota, quindi la causa probabile è l'ordine
   di installazione su Android. Decisione: Prenota andrà comunque su un'organizzazione GitHub sua (origine separata).

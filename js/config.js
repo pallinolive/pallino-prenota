@@ -48,5 +48,5 @@ const CONFIG_PROPOSTA = {
   settimana: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(g => [g, JSON.parse(JSON.stringify(FASCE_PROPOSTE))]))
 };
 
-/* prefisso delle chiavi salvate nel browser: il dominio pallinolive.github.io è lo stesso di Pallino Live */
+/* prefisso delle chiavi salvate nel browser (scelto quando l'app stava sul dominio di Pallino Live; non cambiarlo: i soci dovrebbero rientrare) */
 const KEY = "b2pp_";
