@@ -2,8 +2,9 @@
 
 App web per prenotare i biliardi di un circolo, della famiglia **Pallino** (nata per l'ASD Biliardo Seconda Passione, prima copia).
 Nome, logo, colore, numero di biliardi, orari e aperture si decidono nella scheda **Impostazioni** (solo admin).
-Indirizzo: **https://pallino-prenota.github.io/** — repository `Pallino-Prenota/pallino-prenota.github.io` (organizzazione propria dal 14/12/2026;
-prima `pallinolive/pallino-prenota`, `biliardo2p/b2p-prenota`) — copia sul PC in `OneDrive\Biliardo\Pallino\Pallino Prenota\`.
+Indirizzo: **https://prenota.pallino.org/** (dominio personalizzato di GitHub Pages) — repository `pallinolive/pallino-prenota`
+(storia: `biliardo2p/prenota`, `biliardo2p/b2p-prenota`, `pallinolive/pallino-prenota`, `Pallino-Prenota/pallino-prenota.github.io`)
+— copia sul PC in `OneDrive\Biliardo\Pallino\Pallino Prenota\`.
 
 È un applicativo **separato** dal Tabellone Live e dal Gestionale ASD: progetto Firebase, repository e cartella propri.
 Ha in comune con loro solo lo stack (sito statico, JavaScript classico, Firebase via REST).
@@ -15,7 +16,7 @@ Ha in comune con loro solo lo stack (sito statico, JavaScript classico, Firebase
 | Progetto | `b2p-prenota` (piano gratuito Spark, account privato di Enrico, trasferibile al circolo) |
 | Database | Realtime Database `https://b2p-prenota-default-rtdb.europe-west1.firebasedatabase.app` |
 | Accesso | Authentication email/password, registrazione aperta **con approvazione**; provider **Anonimo** per gli ospiti |
-| Domini autorizzati | `pallino-prenota.github.io` (aggiunto con lo spostamento del 14/12/2026; `pallinolive.github.io` e `biliardo2p.github.io` si possono togliere) |
+| Domini autorizzati | `prenota.pallino.org` (oltre ai tre predefiniti di Firebase); tutti gli indirizzi `*.github.io` usati in passato si tolgono |
 | Regole | `regole_database.json`: si incollano e si pubblicano **a mano** nella console (Realtime Database → Regole), dopo averne salvata una copia `.bak` |
 
 ## File
@@ -163,6 +164,10 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-14 (2)** — Indirizzo definitivo **https://prenota.pallino.org/**: dominio `pallino.org` di Enrico (registrato presso
+  Tophost), un sottodominio per ogni app della famiglia (ogni sottodominio è un'origine separata, quindi niente conflitti fra
+  app installabili). Repository riportato in `pallinolive/pallino-prenota`. App non ancora in uso: nessuna migrazione per gli utenti;
+  manuale ripartito da zero (Novità con la sola prima versione).
 - **2026-12-14** — Spostata su un'**origine propria**: organizzazione GitHub `Pallino-Prenota`, repository
   `pallino-prenota.github.io`, indirizzo **https://pallino-prenota.github.io/**. Motivo: su Android un'app installabile annidata
   nell'ambito di un'altra (qui Pallino Live, scope `/`) sostituisce quella già installata se viene installata dopo (prova del
