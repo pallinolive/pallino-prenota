@@ -166,6 +166,8 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-14 (4)** — Nome dell'app installata «Pallino Prenota» (prima «Prenota»): `short_name` nel manifest,
+  `apple-mobile-web-app-title` e `<title>` in `index.html`. Chi l'ha già installata la rimuove e la reinstalla.
 - **2026-12-14 (3)** — `strumenti/prova_app.js` con orologio fisso: prima l'esito dipendeva dal giorno in cui girava
   (falliva il lunedì). Nessuna modifica all'app.
 - **2026-12-14 (2)** — Nuovo progetto Firebase **`pallino-prenota`** (database vuoto, si riparte da zero; il vecchio `b2p-prenota`
