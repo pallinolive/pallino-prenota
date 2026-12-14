@@ -3,6 +3,10 @@
 const {chromium} = require("playwright-core");
 const fs = require("fs"), path = require("path");
 const REPO = process.argv[2], OUT = process.argv[3] || "/home/claude/prove/schermate";
+// Orologio fisso: la prova si svolge sempre "domenica 13/12/2026 alle 10:00" (ora italiana), qualunque giorno la si lanci.
+// L'orologio poi scorre normalmente. Vale sia per il Firebase finto qui sotto sia per la pagina (addInitScript più avanti).
+const ORA_PROVA = Date.parse("2026-12-13T10:00:00+01:00");
+{ const vero = Date.now, scarto = ORA_PROVA - vero(); Date.now = () => vero() + scarto; }
 fs.mkdirSync(OUT, {recursive: true});
 const regole = JSON.parse(fs.readFileSync(path.join(REPO, "regole_database.json"), "utf8")).rules;
 String.prototype.matches = function(r){ return r.test(String(this)); };
@@ -74,6 +78,9 @@ function query(v, url){
   const browser = await chromium.launch({executablePath: "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"});
   let errori = 0;
   const ctx = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, locale: "it-IT", timezoneId: "Europe/Rome"});
+  await ctx.addInitScript(t => { const D = Date, scarto = t - D.now();
+    class Finta extends D { constructor(...a){ if(a.length) super(...a); else super(D.now() + scarto); } static now(){ return D.now() + scarto; } }
+    window.Date = Finta; }, Date.now());
   await ctx.route("**/*", async route => {
     const req = route.request(), url = new URL(req.url());
     if(url.host === "prova.local"){

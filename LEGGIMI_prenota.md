@@ -147,6 +147,8 @@ fasce, giorni chiusi, cambio d'ora, biliardi in più, tentativi di falsare apert
 scrittura del Firebase finto passa per quelle espressioni.
 Strumenti in `strumenti/` (non usati dall'app): `node strumenti/prova_regole.js .` (regole);
 `node strumenti/prova_app.js . <cartella schermate>` (app con Firebase finto, serve `npm i playwright-core` e Chromium);
+  la prova dell'app usa un **orologio fisso** (domenica 13/12/2026 alle 10:00, poi scorre), quindi dà lo stesso esito
+  qualunque giorno la si lanci;
 `strumenti/logo_prenota.py` rifà logo e icone (cairosvg).
 
 Sempre con **dati finti**: lo script Playwright intercetta tutte le chiamate a Firebase (login, lettura, ascolto,
@@ -164,6 +166,8 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-14 (3)** — `strumenti/prova_app.js` con orologio fisso: prima l'esito dipendeva dal giorno in cui girava
+  (falliva il lunedì). Nessuna modifica all'app.
 - **2026-12-14 (2)** — Nuovo progetto Firebase **`pallino-prenota`** (database vuoto, si riparte da zero; il vecchio `b2p-prenota`
   compariva nelle email di accesso e nel link di cambio password). Prefisso delle chiavi del browser `pprenota_`.
   Indirizzo definitivo **https://prenota.pallino.org/**: dominio `pallino.org` di Enrico (registrato presso
