@@ -65,7 +65,9 @@ function disegnaGriglia(){
   if(!fs.length){ g.innerHTML = ""; aggiornaSel(); return; }
   const righe = [], primo = PRIMO(data);
   for(let m = primo; m < CHIUDE(data); m += STEP()) righe.push(m);
-  g.style.gridTemplateColumns = `3.4rem repeat(${CFG.tavoli}, 1fr)`;
+  /* minmax(0, 1fr): le colonne non si allargano oltre lo schermo per una parola lunga (con 5 o più biliardi sul telefono) */
+  g.style.gridTemplateColumns = `3.4rem repeat(${CFG.tavoli}, minmax(0, 1fr))`;
+  g.classList.toggle("molti", CFG.tavoli >= 5);
   g.style.gridTemplateRows = `auto repeat(${righe.length}, var(--riga))`;
   const riga = m => (m - primo) / STEP() + 2;
   /* mezz'ore in cui la sala è aperta (dentro una fascia, dall'inizio alla fine) */

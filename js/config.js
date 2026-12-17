@@ -48,5 +48,6 @@ const CONFIG_PROPOSTA = {
   settimana: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(g => [g, JSON.parse(JSON.stringify(FASCE_PROPOSTE))]))
 };
 
-/* prefisso delle chiavi salvate nel browser (cambiarlo fa uscire tutti gli utenti: dovrebbero rientrare) */
-const KEY = "pprenota_";
+/* prefisso delle chiavi salvate nel browser (cambiarlo fa uscire tutti gli utenti: dovrebbero rientrare).
+   La demo (demo/index.html, window.DEMO) usa chiavi sue, così non tocca la sessione dell'app vera sullo stesso indirizzo. */
+const KEY = (typeof window !== "undefined" && window.DEMO) ? "pprenota_demo_" : "pprenota_";

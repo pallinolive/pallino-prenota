@@ -77,6 +77,13 @@ legend{font-weight:600;padding:0 4px}
 .lg.no::before{background:rgba(255,255,255,.06)}
 #griglia{display:grid;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
 .intest{font-family:var(--fh);font-weight:600;font-size:15px;text-align:center;padding:6px 0;position:sticky;top:48px;background:var(--panel);z-index:2}
+.intest{overflow:hidden}
+/* 5 o più biliardi su uno schermo stretto: intestazioni e nomi più piccoli, così la griglia sta nella larghezza del telefono */
+@media (max-width:560px){
+  #griglia.molti .intest{font-size:12px;letter-spacing:0}
+  #griglia.molti .pren,#griglia.molti .pren .fascia{font-size:12.5px}
+  #griglia.molti .pren{padding:3px}
+}
 .ora{grid-column:1;font-size:15px;color:var(--mute);text-align:right;padding-right:6px;line-height:1}
 .cella{border:0;border-radius:5px;padding:0}
 .cella.libera{background:var(--libera);cursor:pointer}

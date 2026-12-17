@@ -89,6 +89,10 @@ function disegna(){
   const ore = val.reduce((s, x) => s + durataDi(x) / 60, 0);
   /* ore disponibili: biliardi × ore di apertura di ciascun giorno (secondo gli orari attuali delle Impostazioni) */
   const oreDisp = CFG.tavoli * p.giorni.reduce((s, d) => s + minutiAperti(d) / 60, 0);
+  /* occupazione: solo i giorni che contano (fino a domani), altrimenti a mese in corso le prenotazioni dei giorni
+     successivi superano le ore disponibili e la percentuale può andare oltre il 100% */
+  const contati = new Set(p.giorni), valOcc = val.filter(x => contati.has(x.data));
+  const oreOcc = valOcc.reduce((s, x) => s + durataDi(x) / 60, 0);
   const annullate = righe.filter(x => x.stato === "annullata").length;
   const giocatori = new Set(val.flatMap(x => [x.titolare, x.avversario]).filter(u => u && u !== "anonimo"));
 
@@ -109,7 +113,7 @@ function disegna(){
     ["Annullate", righe.filter(x => x.stato === "annullata").length, "non contate nelle ore"]
   ] : [
     ["Ore prenotate", fmt1(ore), `su ${fmt1(oreDisp)} disponibili`],
-    ["Occupazione", pct(ore, oreDisp) + "%", "dei biliardi nell'orario di apertura"],
+    ["Occupazione", pct(oreOcc, oreDisp) + "%", "dei biliardi nell'orario di apertura"],
     ["Prenotazioni", val.length, val.length ? `durata media ${testoDurata(Math.round(ore * 60 / val.length / 30) * 30) || "—"}` : "—"],
     ["Giocatori diversi", giocatori.size, "soci e utenze ospite"],
     ["Annullate", annullate, "non contate nelle ore"]
@@ -140,13 +144,14 @@ function disegna(){
 
   /* per biliardo */
   const oreTav = Array.from({length: CFG.tavoli}, (_, i) => val.filter(x => x.tavolo === i + 1).reduce((s, x) => s + durataDi(x) / 60, 0));
+  const oreTavOcc = Array.from({length: CFG.tavoli}, (_, i) => valOcc.filter(x => x.tavolo === i + 1).reduce((s, x) => s + durataDi(x) / 60, 0));
   const dispTav = p.giorni.reduce((s, d) => s + minutiAperti(d) / 60, 0);
   $("#titolo-biliardo").textContent = mie ? "Su quali biliardi" : "Per biliardo";
   $("#per-biliardo").innerHTML = barreOrizzontali(oreTav.map((v, i) => mie ? ({
     nome: "Biliardo " + (i + 1), valore: v, testo: `${fmt1(v)} h · ${pct(v, ore)}%`,
     tip: `Biliardo ${i + 1}: ${fmt1(v)} ore, ${pct(v, ore)}% delle tue ore`}) : ({
-    nome: "Biliardo " + (i + 1), valore: v, testo: `${fmt1(v)} h · ${pct(v, dispTav)}%`,
-    tip: `Biliardo ${i + 1}: ${fmt1(v)} ore prenotate, ${pct(v, dispTav)}% di occupazione`})));
+    nome: "Biliardo " + (i + 1), valore: v, testo: `${fmt1(v)} h · ${pct(oreTavOcc[i], dispTav)}%`,
+    tip: `Biliardo ${i + 1}: ${fmt1(v)} ore prenotate, ${pct(oreTavOcc[i], dispTav)}% di occupazione`})));
 
   /* tipo di partita */
   const tipi = {};
@@ -164,7 +169,7 @@ function disegna(){
   const conta = Array.from({length: 7}, () => ore24.map(() => 0));
   const giorniPer = Array(7).fill(0);
   p.giorni.forEach(d => giorniPer[giornoSett(d)]++);
-  val.forEach(x => {
+  (mie ? val : valOcc).forEach(x => {
     const gs = giornoSett(x.data);
     for(let m = x.min; m < x.min + durataDi(x); m += SALA.passo){
       const h = Math.floor(m / 60) - oraDa;

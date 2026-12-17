@@ -42,6 +42,9 @@ js/avvio.js              accesso, registrazione, schede, avvio
 js/statistiche.js        scheda Statistiche: calcolo e grafici, esportazione CSV (apriStatistiche() all'apertura della scheda)
 regole_database.json     regole di sicurezza del database
 img/                     logo predefinito pallino-prenota.svg (bilia di Pallino in un calendario) e icone dell'app
+demo/index.html          DEMO con un circolo inventato (generata da strumenti/crea_demo.py: non modificarla a mano)
+demo/aurora.png          logo del circolo inventato «Circolo Biliardo Aurora» (lo stesso della demo di Pallino Live)
+js/demo.js               solo per la demo: Firebase finto nel browser, soci e prenotazioni inventati, striscia «Demo»
 ```
 
 Gli script sono classici (non moduli) e si caricano in ordine; ogni link a js/css ha `?v=AAAAMMGGNN`,
@@ -149,10 +152,35 @@ Strumenti in `strumenti/` (non usati dall'app): `node strumenti/prova_regole.js 
 `node strumenti/prova_app.js . <cartella schermate>` (app con Firebase finto, serve `npm i playwright-core` e Chromium);
   la prova dell'app usa un **orologio fisso** (domenica 13/12/2026 alle 10:00, poi scorre), quindi dà lo stesso esito
   qualunque giorno la si lanci;
-`strumenti/logo_prenota.py` rifà logo e icone (cairosvg).
+`node strumenti/prova_demo.js . <cartella schermate>` (la demo: utenti, prenotazione, statistiche, ospite, admin, e controllo
+  che nessuna richiesta vada a Firebase); `strumenti/logo_prenota.py` rifà logo e icone (cairosvg);
+`python3 strumenti/crea_demo.py` rigenera `demo/index.html`.
 
 Sempre con **dati finti**: lo script Playwright intercetta tutte le chiamate a Firebase (login, lettura, ascolto,
 scritture), quindi non tocca mai il database vero. Le regole non si possono provare senza l'emulatore di Firebase.
+
+## Demo (dal 17/12/2026)
+
+**https://prenota.pallino.org/demo/** — da mostrare sul sito pallino.org ai circoli interessati, come la demo di Pallino Live.
+- **Circolo Biliardo Aurora** (Borgoneve, inventato, stesso logo della demo di Live), **6 biliardi**, colore oro, orari di esempio:
+  lunedì 15–24; da martedì a venerdì mattina 9–14 (si prenota dalle 21 del giorno prima) e pomeriggio/sera 14:30–24 (fino a 7 giorni prima);
+  sabato 9–24; domenica 9–13. Una trentina di soci inventati (2 nuovi soci, 2 richieste di iscrizione, 1 sospeso).
+- **Stesso codice dell'app vera**: `demo/index.html` è `index.html` con `<base href="../">`, senza manifest (non si installa)
+  e con `js/demo.js` caricato per primo. `js/demo.js` sostituisce `fetch` ed `EventSource` per tutti gli indirizzi Firebase
+  (login, letture, scritture, ascolti): **nessuna richiesta esce dal browser**, nessun progetto Firebase serve.
+  Le scritture su caselle già occupate vengono rifiutate come farebbero le regole vere.
+- Dati: la storia (440 giorni, per le Statistiche) si ricrea sempre uguale da un generatore con seme fisso; da oggi in avanti
+  le prenotazioni si generano ogni giorno e si salvano nel browser (`pprenota_demo_db`), così chi prova ritrova quello che ha fatto.
+  Il giorno dopo la demo riparte da capo. In `js/config.js` le chiavi del browser hanno prefisso `pprenota_demo_` quando
+  `window.DEMO` è vero: la demo non tocca la sessione dell'app vera (stesso indirizzo).
+- Alla prima visita si entra come **Marco Rossi** (socio e padrino). La striscia gialla «DEMO» in alto ha **Cambia utente**:
+  Marco Rossi (socio), Tommaso Riva (nuovo socio), Andrea Ferri (amministratore: schede Admin e Impostazioni), Ospite; e
+  **Ricomincia da capo**. Funzionano anche registrazione (finisce tra le richieste da approvare) e accesso con le email
+  `nome.cognome@esempio.it` e qualunque password.
+- `?video` nell'indirizzo nasconde la striscia (riprese per il filmato).
+- **Dopo ogni modifica a `index.html`** rilanciare `python3 strumenti/crea_demo.py`.
+- Filmato di presentazione (17/12/2026, 47 s), fatto con fotografie della demo: in `OneDrive\Biliardo\Pallino\Sito pallino.org\`
+  (versione alta qualità) e `sito\prenota\` (`pallino-prenota.mp4`, `pallino-prenota-720.mp4`, `poster.jpg`).
 
 ## Limiti noti
 
@@ -165,6 +193,13 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 - Niente notifiche: i soci vedono le novità aprendo l'app.
 
 ## Storia delle versioni
+
+- **2026-12-17** — **Demo** con il circolo inventato «Circolo Biliardo Aurora» (6 biliardi) in `demo/` (vedi «Demo»):
+  `js/demo.js`, `strumenti/crea_demo.py`, `strumenti/prova_demo.js`; in `js/config.js` prefisso delle chiavi `pprenota_demo_`
+  solo nella demo. Due correzioni trovate preparando la demo: **griglia con 5 o più biliardi sul telefono** (le colonne
+  uscivano dallo schermo: ora `minmax(0, 1fr)` e testi più piccoli sotto i 560 px); **Statistiche a periodo in corso**:
+  occupazione, percentuale per biliardo e «Quando si gioca» contano solo i giorni fino a domani (prima le prenotazioni dei
+  giorni successivi potevano portare l'occupazione oltre il 100%). Regole del database **invariate**. `?v=2026121703`.
 
 - **2026-12-14 (4)** — Nome dell'app installata «Pallino Prenota» (prima «Prenota»): `short_name` nel manifest,
   `apple-mobile-web-app-title` e `<title>` in `index.html`. Chi l'ha già installata la rimuove e la reinstalla.
