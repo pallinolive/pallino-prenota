@@ -5,12 +5,13 @@
    - Circolo Biliardo Aurora (Borgoneve), 6 biliardi, soci e prenotazioni inventati.
    - Le prenotazioni passate (per le Statistiche) si ricreano sempre uguali da un generatore con seme fisso;
      da oggi in avanti si salvano nel browser (chiave pprenota_demo_db) e ripartono da capo ogni giorno.
-   - Striscia in alto «Demo» con «Cambia utente» (socio, nuovo socio, amministratore, ospite) e «Ricomincia».
+   - Striscia in alto «Demo» con «Cambia utente o locale»: socio/cliente, nuovo, amministratore, ospite; tipo di locale
+     (locale aperto, circolo con soci, solo dal banco: Impostazioni → Chi prenota); «Ricomincia».
    - ?video nell'indirizzo nasconde la striscia (riprese per il filmato). */
 window.DEMO = true;
 
 (() => {
-  const PREF = "pprenota_demo_", DBKEY = PREF + "db", VERSIONE = 2;
+  const PREF = "pprenota_demo_", DBKEY = PREF + "db", VERSIONE = 3;
   const URL_DB = "firebasedatabase.app";      /* qualunque database Firebase: risponde sempre quello finto */
   const NOMI_GIORNI = 440;                 /* giorni di storia per le statistiche */
   const IO_DEFAULT = "marco-rossi";
@@ -19,7 +20,7 @@ window.DEMO = true;
   const ora = (h, m = 0) => h * 60 + m;
   const sera = {da: ora(14, 30), al: ora(22, 30), fine: 1440, apTipo: "sempre"};
   const CONFIG = {
-    nome: "Circolo Biliardo Aurora", colore: "#f2c14e", tavoli: 6, giorniAvanti: 7,
+    nome: "Circolo Biliardo Aurora", colore: "#f2c14e", tavoli: 6, giorniAvanti: 7, modo: "aperto", conferma: "subito",
     biliardi: {t1: {sp: "birilli"}, t2: {sp: "birilli"}, t3: {sp: "birilli"}, t4: {sp: "birilli"}, t5: {sp: "pool", nome: "Pool 1"}, t6: {sp: "pool", nome: "Pool 2"}},
     settimana: {
       0: {f0: {...sera, da: ora(15)}},                                                       /* lunedì: solo pomeriggio e sera */
@@ -138,7 +139,7 @@ window.DEMO = true;
             const o = OSPITI[Math.floor(r() * OSPITI.length)];
             pren.titolare = "ospite-" + Math.floor(r() * 1e6); pren.titolareNome = o[0]; pren.daOspite = true;
             if(o[1]) pren.avversarioNome = o[1];
-            if(futura) pren.stato = "da_confermare";
+            if(futura && CONFIG.conferma !== "subito") pren.stato = "da_confermare";
           }else if(tipo < .2){ /* da solo */ }
           else if(tipo < .3) pren.avversarioNome = NON_SOCI[Math.floor(r() * NON_SOCI.length)], pren.ospite = r() < .5 || undefined;
           else{
@@ -218,6 +219,12 @@ window.DEMO = true;
     });
     for(let i = 0; i <= CONFIG.giorniAvanti; i++){ const d = piu(oggi, i); db.prenotazioni[d] = giornata(d, rng("aurora-" + d), true); }
     richiesteAperte(db, r);
+    /* locale aperto: chi non si iscrive da solo non resta in attesa; telefoni di chi ha prenotato senza registrarsi */
+    if(CONFIG.modo !== "soci") Object.values(db.soci).forEach(s => { if(s.stato === "attesa") s.stato = "attivo"; });
+    db.contatti = {};
+    Object.entries(db.prenotazioni).forEach(([d, ps]) => Object.entries(ps).forEach(([id, p]) => {
+      if(p.daOspite) (db.contatti[d] = db.contatti[d] || {})[id] = {tel: "3" + (30 + Math.floor(r() * 60)) + " " + String(1000000 + Math.floor(r() * 8999999)).slice(0, 7)};
+    }));
     return db;
   }
 
@@ -338,6 +345,24 @@ window.DEMO = true;
     try{ localStorage.setItem(SKEY, JSON.stringify(s)); localStorage.setItem(PREF + "visto", "1"); }catch(e){}
     location.reload();
   }
+  /* tipo di locale (Impostazioni → Chi prenota), da provare dalla finestra «Cambia utente» */
+  const LOCALI = {
+    aperto: {testo: "Locale aperto", nota: "prenota chiunque, con nome e telefono", modo: "aperto", conferma: "subito"},
+    soci: {testo: "Circolo con soci", nota: "prenotano i soci, gli ospiti da confermare", modo: "soci", conferma: "gestore"},
+    banco: {testo: "Solo dal banco", nota: "i clienti guardano, prenota il gestore", modo: "banco", conferma: "gestore"}
+  };
+  function cambiaLocale(k){
+    const l = LOCALI[k];
+    carica();
+    DB.config = {...DB.config, modo: l.modo, conferma: l.conferma};
+    ["sara-pagani", "ivan-zanotti"].forEach(id => { if(DB.soci[id]) DB.soci[id].stato = l.modo === "soci" ? "attesa" : "attivo"; });
+    Object.values(DB.prenotazioni).forEach(ps => Object.values(ps || {}).forEach(p => {
+      if(p.daOspite && p.inizio > Date.now() && (p.stato === "confermata" || p.stato === "da_confermare")) p.stato = l.conferma === "subito" ? "confermata" : "da_confermare";
+    }));
+    salva();
+    try{ localStorage.removeItem(PREF + "config"); }catch(e){}
+    location.reload();
+  }
   function ricomincia(){
     try{ Object.keys(localStorage).filter(k => k.startsWith(PREF)).forEach(k => localStorage.removeItem(k)); }catch(e){}
     location.reload();
@@ -372,7 +397,17 @@ window.DEMO = true;
     let attuale = null;
     try{ const s = JSON.parse(localStorage.getItem(SKEY) || "null"); if(s) attuale = s.ospite ? "ospite" : Object.keys(UTENTI).find(k => UTENTI[k].uid === s.uid); }catch(e){}
     return Object.entries(UTENTI).map(([k, u]) =>
-      `<button type="button" data-demo="${k}" class="${k === attuale ? "attuale" : ""}"><b>${u.testo}</b><span>${u.nota}</span></button>`).join("");
+      `<button type="button" data-demo="${k}" class="${k === attuale ? "attuale" : ""}"><b>${u.testo}</b><span>${notaUtente(k, u)}</span></button>`).join("");
+  }
+  function notaUtente(k, u){
+    const modo = (carica().config || {}).modo;
+    if(modo === "soci") return u.nota;
+    return {socio: "cliente registrato", nuovo: "nuovo cliente", admin: "gestore", ospite: modo === "banco" ? "guarda cosa è libero" : "senza registrazione"}[k] || u.nota;
+  }
+  function bottoniLocale(){
+    const modo = (carica().config || {}).modo;
+    return Object.entries(LOCALI).map(([k, l]) =>
+      `<button type="button" data-locale="${k}" class="${l.modo === modo ? "attuale" : ""}"><b>${l.testo}</b><span>${l.nota}</span></button>`).join("");
   }
   document.addEventListener("DOMContentLoaded", () => {
     const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
@@ -382,11 +417,15 @@ window.DEMO = true;
     dlg.id = "dlg-demo";
     dlg.innerHTML = `<h3>Prova la demo come…</h3>
       <div class="demo-scelta"><div class="demo-bottoni">${bottoni()}</div></div>
-      <p class="meta">Il circolo, i soci e le prenotazioni sono inventati. Quello che fai resta solo su questo dispositivo e ogni giorno la demo riparte da capo.</p>
+      <h3>Tipo di locale</h3>
+      <div class="demo-scelta"><div class="demo-bottoni">${bottoniLocale()}</div></div>
+      <p class="meta">Il locale, le persone e le prenotazioni sono inventati. Quello che fai resta solo su questo dispositivo e ogni giorno la demo riparte da capo.</p>
       <div class="azioni" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-demo="ricomincia">Ricomincia da capo</button>
       <button class="btn primario" type="button" data-demo="chiudi">Chiudi</button></div>`;
     document.body.appendChild(dlg);
     dlg.addEventListener("click", e => {
+      const l = e.target.closest("[data-locale]");
+      if(l) return cambiaLocale(l.dataset.locale);
       const b = e.target.closest("[data-demo]");
       if(!b) return;
       const k = b.dataset.demo;
@@ -398,7 +437,7 @@ window.DEMO = true;
       const s = document.createElement("div");
       s.className = "demo-striscia";
       s.innerHTML = `<b>DEMO</b><span class="demo-testo"><span class="lungo">Circolo inventato con 4 biliardi a birilli e 2 da pool: prova pure, i dati restano solo su questo dispositivo.</span><span class="corto">Circolo inventato</span></span>
-        <button type="button">Cambia utente</button>`;
+        <button type="button">Cambia utente o locale</button>`;
       s.querySelector("button").addEventListener("click", () => dlg.showModal());
       document.body.insertBefore(s, document.body.firstChild);
     }

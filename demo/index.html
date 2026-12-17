@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="Pallino Prenota">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Oswald:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/prenota.css?v=2026121704">
-<link rel="stylesheet" href="css/statistiche.css?v=2026121704">
+<link rel="stylesheet" href="css/prenota.css?v=2026121706">
+<link rel="stylesheet" href="css/statistiche.css?v=2026121706">
 </head>
 <body>
 <header class="testata">
@@ -43,7 +43,7 @@
 <main id="accesso" class="wrap" hidden>
   <div class="scegli-accesso">
     <button class="attivo" data-vai="accedi">Accedi</button>
-    <button data-vai="registrati">Prima volta? Registrati</button>
+    <button data-vai="registrati" id="vai-registrati">Prima volta? Registrati</button>
   </div>
   <form id="form-accedi" class="pannello">
     <label>Email <input name="email" type="email" autocomplete="username" required></label>
@@ -52,13 +52,13 @@
     <button class="link" type="button" id="pw-dimenticata">Password dimenticata?</button>
   </form>
   <div class="pannello">
-    <p>Non sei registrato, o usi il tablet della sala?</p>
+    <p id="domanda-ospite">Non sei registrato, o usi il tablet della sala?</p>
     <button class="btn grande" type="button" id="entra-ospite">Entra come ospite</button>
-    <p class="meta">Da ospite prenoti scrivendo i nomi dei giocatori; la prenotazione viene confermata dal direttivo.
+    <p class="meta"><span id="nota-ospite">Da ospite prenoti scrivendo i nomi dei giocatori; la prenotazione viene confermata dal direttivo.</span>
       <a href="privacy.html">Informativa privacy</a></p>
   </div>
   <form id="form-registrati" class="pannello" hidden>
-    <p>Registrati con la tua email. Il direttivo controlla che tu sia socio e abilita l'utenza: poi potrai prenotare.</p>
+    <p id="testo-registrati">Registrati con la tua email. Il direttivo controlla che tu sia socio e abilita l'utenza: poi potrai prenotare.</p>
     <label>Nome e cognome <input name="nome" autocomplete="name" maxlength="60" required></label>
     <label>Email <input name="email" type="email" autocomplete="username" required></label>
     <label>Scegli una password (almeno 6 caratteri) <input name="pw" type="password" autocomplete="new-password" minlength="6" required></label>
@@ -69,9 +69,10 @@
   </form>
   <details class="privacy">
     <summary>Informativa sui dati personali</summary>
-    <p><span class="nome-circolo">Il circolo</span> conserva nome, cognome, email e livello di gioco dei soci, e le loro prenotazioni,
-      solo per gestire l'uso dei biliardi. Nome e prenotazioni sono visibili agli altri soci abilitati; l'email solo al direttivo.
-      I dati sono custoditi su Google Firebase (server in Belgio). Per farli correggere o cancellare scrivi al direttivo.
+    <p><span class="nome-circolo">Il circolo</span> conserva nome, cognome, email e livello di gioco dei <span data-p="soci">soci</span>, e le loro prenotazioni
+      (per chi prenota senza registrarsi, il nome e, se richiesto, il telefono), solo per gestire l'uso dei biliardi.
+      Nome e prenotazioni sono visibili agli altri <span data-p="soci">soci</span> registrati; email e telefono solo al <span data-p="direttivo">direttivo</span>.
+      I dati sono custoditi su Google Firebase (server in Belgio). Per farli correggere o cancellare scrivi al <span data-p="direttivo">direttivo</span>.
       <a href="privacy.html">Leggi l'informativa completa</a>.</p>
   </details>
 </main>
@@ -91,7 +92,7 @@
 <main id="attesa" class="wrap" hidden>
   <div class="pannello">
     <h2>Richiesta inviata</h2>
-    <p>Ciao <b id="attesa-nome"></b>, la tua richiesta è arrivata al direttivo.
+    <p>Ciao <b id="attesa-nome"></b>, la tua richiesta è arrivata al <span data-p="direttivo">direttivo</span>.
       Appena verrà approvata potrai prenotare i biliardi.</p>
     <button class="btn primario grande" id="ricontrolla">Ricontrolla</button>
     <button class="btn esci" type="button">Esci</button>
@@ -113,7 +114,7 @@
     <section id="tab-oggi" class="tab">
       <p id="avviso-config" class="avviso chiuso" hidden></p>
       <div id="scegli-giorno" class="scegli-giorno"></div>
-      <p class="avviso">Tocca uno spazio <b>verde</b>: si prenotano 2 ore, poi puoi allungare, accorciare o spostare.</p>
+      <p class="avviso" id="avviso-tocca">Tocca uno spazio <b>verde</b>: si prenotano 2 ore, poi puoi allungare, accorciare o spostare.</p>
       <button class="btn" type="button" id="apri-liberi">Chi è libero alle…</button>
       <p id="regole-giorno" class="meta"></p>
       <p id="chiuso" class="avviso chiuso" hidden></p>
@@ -194,7 +195,7 @@
     <section id="tab-profilo" class="tab" hidden>
       <div id="profilo-ospite" class="pannello" hidden>
         <h2>Sei entrato come ospite</h2>
-        <p>Le tue prenotazioni restano su questo dispositivo e vengono confermate dal direttivo.
+        <p id="testo-profilo-ospite">Le tue prenotazioni restano su questo dispositivo e vengono confermate dal direttivo.
           Se sei socio, esci e registrati: potrai cercare avversari.</p>
       </div>
       <form id="form-profilo" class="pannello">
@@ -215,9 +216,9 @@
     <section id="tab-soci" class="tab" hidden>
       <h2>Prenotazioni da confermare</h2>
       <ul id="da-confermare" class="schede"></ul>
-      <h2>Nuovi soci da approvare</h2>
+      <h2>Nuovi <span data-p="soci">soci</span> da approvare</h2>
       <ul id="soci-attesa" class="schede"></ul>
-      <h2>Soci</h2>
+      <h2 data-p="Soci">Soci</h2>
       <ul id="soci-elenco" class="schede"></ul>
       <h2>Conservazione dei dati</h2>
       <div class="pannello">
@@ -225,7 +226,8 @@
           <select id="anon-mesi"><option value="12">12 mesi</option><option value="24" selected>24 mesi</option><option value="36">36 mesi</option></select>.
           Restano biliardo, giorno, orario e tipo di partita, quindi le statistiche non cambiano.</p>
         <button class="btn" type="button" id="anonimizza">Togli i nomi dalle prenotazioni vecchie</button>
-        <p class="meta">Per cancellare un socio uscito dal circolo usa «Cancella» nella sua scheda qui sopra.</p>
+        <p class="meta">Per cancellare un <span data-p="socio">socio</span> e i suoi dati usa «Cancella» nella sua scheda qui sopra.
+          Togliendo i nomi si cancellano anche i telefoni di chi ha prenotato senza registrarsi.</p>
       </div>
     </section>
 
@@ -245,6 +247,17 @@
             </div>
           </div>
           <label class="in-riga">Colore principale <input name="colore" type="color" class="colore"> <span class="meta">pulsanti, schede, evidenziazioni</span></label>
+        </div>
+        <h2>Chi prenota</h2>
+        <div class="pannello">
+          <label class="spunta"><input type="radio" name="modoLocale" value="soci"> <span><b>Circolo con soci</b>: prenotano i soci registrati
+            (l'iscrizione la approva il direttivo); gli ospiti scrivono i nomi.</span></label>
+          <label class="spunta"><input type="radio" name="modoLocale" value="aperto"> <span><b>Locale aperto</b>: prenota chiunque, con nome e telefono;
+            chi si registra lo fa da solo e può cercare un avversario.</span></label>
+          <label class="spunta"><input type="radio" name="modoLocale" value="banco"> <span><b>Solo dal banco</b>: i clienti vedono cosa è libero,
+            prenota il gestore (anche al telefono).</span></label>
+          <label class="in-riga">Le prenotazioni di chi non è registrato <select name="conferma">
+            <option value="gestore">le conferma il gestore</option><option value="subito">valgono subito</option></select></label>
         </div>
         <h2>Biliardi</h2>
         <div class="pannello">
@@ -293,11 +306,17 @@
         <label class="spunta"><input type="radio" name="modo" value="persona" checked> Con un'altra persona</label>
         <label class="spunta"><input type="radio" name="modo" value="solo"> Da solo</label>
         <label class="spunta"><input type="radio" name="modo" value="cerca"> <b>Cerco un avversario</b></label>
+        <label class="spunta" data-solo-admin><input type="radio" name="modo" value="cliente"> Per un cliente (al banco o al telefono)</label>
       </fieldset>
+      <div data-modo="cliente" hidden class="colonna">
+        <label>Nome del cliente <input name="nomeCliente" maxlength="60" autocomplete="off"></label>
+        <label>Telefono (facoltativo) <input name="telCliente" type="tel" maxlength="20" autocomplete="off"></label>
+        <label>Avversario (facoltativo) <input name="avversarioCliente" maxlength="60" autocomplete="off"></label>
+      </div>
       <div data-modo="persona" class="colonna">
-        <label>Nome dell'avversario <input name="avversario" list="elenco-soci" maxlength="60" autocomplete="off" placeholder="scrivi o scegli un socio"></label>
+        <label>Nome dell'avversario <input name="avversario" list="elenco-soci" maxlength="60" autocomplete="off" placeholder="scrivi o scegli un nome"></label>
         <datalist id="elenco-soci"></datalist>
-        <label class="spunta"><input type="checkbox" name="nonSocio"> Non è socio (ospite)</label>
+        <label class="spunta"><input type="checkbox" name="nonSocio"> <span>Non è <span data-p="socio">socio</span> (ospite)</span></label>
       </div>
       <div data-modo="cerca" hidden class="colonna">
         <label>Il tuo livello <select name="livello"></select></label>
@@ -307,9 +326,10 @@
     </div>
     <div id="prenota-ospite" class="colonna" hidden>
       <label>Il tuo nome e cognome <input name="nomeOspite" maxlength="60" autocomplete="off"></label>
+      <label id="campo-tel-ospite">Il tuo telefono <input name="telOspite" type="tel" maxlength="20" autocomplete="tel"></label>
       <label>Nome dell'avversario <input name="avversarioOspite" maxlength="60" autocomplete="off"></label>
       <label class="spunta"><input type="checkbox" name="solo"> Gioco da solo</label>
-      <p class="meta">La prenotazione sarà confermata dal direttivo.</p>
+      <p class="meta" id="nota-conferma-ospite">La prenotazione sarà confermata dal <span data-p="direttivo">direttivo</span>.</p>
     </div>
     <div class="riga">
       <button class="btn primario grande" type="submit">Prenota</button>
@@ -341,16 +361,16 @@
 <div id="suggerimento" role="tooltip" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/demo.js?v=2026121704"></script>
-<script src="js/config.js?v=2026121704"></script>
-<script src="js/util.js?v=2026121704"></script>
-<script src="js/dati.js?v=2026121704"></script>
-<script src="js/impostazioni.js?v=2026121704"></script>
-<script src="js/griglia.js?v=2026121704"></script>
-<script src="js/prenotazione.js?v=2026121704"></script>
-<script src="js/bacheca.js?v=2026121704"></script>
-<script src="js/soci.js?v=2026121704"></script>
-<script src="js/statistiche.js?v=2026121704"></script>
-<script src="js/avvio.js?v=2026121704"></script>
+<script src="js/demo.js?v=2026121706"></script>
+<script src="js/config.js?v=2026121706"></script>
+<script src="js/util.js?v=2026121706"></script>
+<script src="js/dati.js?v=2026121706"></script>
+<script src="js/impostazioni.js?v=2026121706"></script>
+<script src="js/griglia.js?v=2026121706"></script>
+<script src="js/prenotazione.js?v=2026121706"></script>
+<script src="js/bacheca.js?v=2026121706"></script>
+<script src="js/soci.js?v=2026121706"></script>
+<script src="js/statistiche.js?v=2026121706"></script>
+<script src="js/avvio.js?v=2026121706"></script>
 </body>
 </html>

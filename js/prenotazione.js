@@ -28,6 +28,9 @@ function apriPrenota(){
   $("#prenota-titolo").textContent = `${nomeTavolo(s.tavolo)} · ${nomeGiorno(s.data)} ${fascia(s.min, s.durata)}`;
   $("#prenota-soci").hidden = S.ospite;
   $("#prenota-ospite").hidden = !S.ospite;
+  $$("#form-prenota [data-solo-admin]").forEach(el => el.hidden = !isAdmin());
+  /* con «solo dal banco» l'amministratore prenota quasi sempre per un cliente */
+  if(isAdmin() && CFG.modo === "banco") f.modo.value = "cliente";
   if(!S.ospite){
     $("#elenco-soci").innerHTML = Object.entries(S.soci).filter(([id, x]) => id !== S.uid && x.stato === "attivo")
       .map(([, x]) => `<option value="${esc(x.nome)}">`).join("");
@@ -50,11 +53,16 @@ $("#form-prenota").addEventListener("submit", async e => {
   const f = e.target, s = S.sel, lista = prenDi(s.data), err = erroreSel(s);
   if(err) return toast(err);
   const p = {...orari(s), creata: ORA_SERVER};
+  let tel = null;
 
   if(S.ospite){
     const nome = nomeProprio(f.nomeOspite.value);
     if(nome.length < 2) return toast("Scrivi il tuo nome");
-    p.titolare = S.uid; p.titolareNome = nome.slice(0, 60); p.stato = "da_confermare"; p.daOspite = true;
+    p.titolare = S.uid; p.titolareNome = nome.slice(0, 60); p.stato = CFG.conferma === "subito" ? "confermata" : "da_confermare"; p.daOspite = true;
+    if(CFG.modo === "aperto"){
+      tel = telefonoValido(f.telOspite.value);
+      if(!tel) return toast("Scrivi il tuo numero di telefono (solo cifre, spazi e +)");
+    }
     if(!f.solo.checked){
       const avv = nomeProprio(f.avversarioOspite.value);
       if(avv.length < 2) return toast("Scrivi il nome dell'avversario, oppure spunta «Gioco da solo»");
@@ -62,8 +70,19 @@ $("#form-prenota").addEventListener("submit", async e => {
     }
   }else{
     const modo = f.modo.value;
-    if(giocaGia(lista, S.uid, s.min, s.min + s.durata)) return toast("Hai già una partita in quell'orario");
+    if(modo !== "cliente" && giocaGia(lista, S.uid, s.min, s.min + s.durata)) return toast("Hai già una partita in quell'orario");
     p.titolare = S.uid; p.titolareNome = S.io.nome; p.stato = "confermata";
+    if(modo === "cliente"){
+      const nome = nomeProprio(f.nomeCliente.value);
+      if(nome.length < 2) return toast("Scrivi il nome del cliente");
+      p.titolareNome = nome.slice(0, 60); p.perConto = true;
+      const avv = nomeProprio(f.avversarioCliente.value);
+      if(avv.length >= 2) p.avversarioNome = avv.slice(0, 60);
+      if(f.telCliente.value.trim()){
+        tel = telefonoValido(f.telCliente.value);
+        if(!tel) return toast("Il telefono può contenere solo cifre, spazi e +");
+      }
+    }
     if(modo === "persona"){
       const nome = nomeProprio(f.avversario.value);
       if(nome.length < 2) return toast("Scrivi il nome dell'avversario");
@@ -84,6 +103,8 @@ $("#form-prenota").addEventListener("submit", async e => {
   }
 
   const id = nuovoId(), w = {[percorso(s.data, id)]: p};
+  /* il telefono va in un nodo a parte (contatti), che leggono solo gli amministratori */
+  if(tel) w["contatti/" + s.data + "/" + id] = {tel};
   slotDi(s.data, s.tavolo, s.min, s.durata).forEach(k => w[k] = id);
   const btn = f.querySelector("[type=submit]"); btn.disabled = true;
   try{
@@ -92,7 +113,8 @@ $("#form-prenota").addEventListener("submit", async e => {
     S.sel = null;
     if(S.ospite){ ricordaMia(s.data, id); await caricaMie(); }
     disegnaGriglia();
-    toast(S.ospite ? "Prenotazione inviata: il direttivo la confermerà" : p.stato === "aperta" ? "Richiesta pubblicata: compare in giallo" : "Prenotazione fatta!");
+    toast(S.ospite ? (p.stato === "confermata" ? "Prenotazione fatta!" : `Prenotazione inviata: il ${P().direttivo} la confermerà`)
+      : p.perConto ? `Prenotato per ${p.titolareNome}` : p.stato === "aperta" ? "Richiesta pubblicata: compare in giallo" : "Prenotazione fatta!");
   }catch(err){
     if(err.code === "lento"){
       /* la prenotazione potrebbe essere arrivata lo stesso: si ricarica la situazione e si controlla */
@@ -149,8 +171,10 @@ function apriDettaglio(data, id){
       Se nessuno si aggiunge, alle ${hhmm((p.min - SALA.scadenzaOre * 60 + 1440) % 1440)} il biliardo si libera.</p>`;
     if(p.nota) h += `<p class="nota">«${esc(p.nota)}»</p>`;
   }else{
-    h += ` gioca ${p.avversarioNome ? "con <b>" + esc(p.avversarioNome) + "</b>" + (p.ospite ? " (non socio)" : "") : "da solo"}.</p>`;
-    if(p.stato === "da_confermare") h += `<p class="meta">Prenotazione da ospite: <b>da confermare</b> dal direttivo.</p>`;
+    h += ` gioca ${p.avversarioNome ? "con <b>" + esc(p.avversarioNome) + "</b>" + (p.ospite ? ` (non ${P().socio})` : "") : "da solo"}.</p>`;
+    if(p.perConto) h += `<p class="meta">Prenotata dal banco.</p>`;
+    if(p.stato === "da_confermare") h += `<p class="meta">Prenotazione senza registrazione: <b>da confermare</b> dal ${P().direttivo}.</p>`;
+    if(isAdmin()) h += `<p class="meta" id="dettaglio-tel"></p>`;
   }
   let a = "";
   if(p.stato === "aperta" && !mio && !S.ospite) a += `<button class="btn primario" data-az="gioco">Gioco io</button>`;
@@ -165,6 +189,13 @@ function apriDettaglio(data, id){
   $("#dettaglio-azioni").dataset.id = id;
   $("#dettaglio-azioni").dataset.data = data;
   $("#dlg-dettaglio").showModal();
+  /* telefono (solo amministratori) */
+  if(isAdmin()) dbGet("contatti/" + data + "/" + id).then(c => { const el = $("#dettaglio-tel"); if(el && c && c.tel) el.innerHTML = `Telefono: <a href="tel:${esc(c.tel.replace(/[^0-9+]/g, ""))}">${esc(c.tel)}</a>`; }).catch(() => {});
+}
+/* numero di telefono pulito, o null se non sembra un numero */
+function telefonoValido(t){
+  const v = String(t || "").trim().replace(/\s+/g, " ");
+  return /^[0-9 +().\/-]{6,20}$/.test(v) && (v.match(/[0-9]/g) || []).length >= 6 ? v : null;
 }
 
 $("#dettaglio-azioni").addEventListener("click", async e => {

@@ -78,7 +78,13 @@ fs.mkdirSync(OUT, {recursive: true});
   await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(800);
   passo((await page.textContent("#utente")) === "Andrea Ferri", "admin: Andrea Ferri");
   await page.click("#tab-soci-btn"); await page.waitForTimeout(600);
-  passo((await page.$$("#soci-attesa li.scheda")).length === 2, "2 richieste di iscrizione");
+  passo((await page.textContent("#tab-soci h2[data-p=Soci]")) === "Clienti", "locale aperto: «Clienti»");
+  passo((await page.$$("#soci-attesa li.scheda")).length === 0, "locale aperto: nessuna iscrizione da approvare");
+  // circolo con soci
+  await page.click(".demo-striscia button"); await page.click('#dlg-demo [data-locale=soci]');
+  await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(800);
+  await page.click("#tab-soci-btn"); await page.waitForTimeout(600);
+  passo((await page.$$("#soci-attesa li.scheda")).length === 2, "circolo con soci: 2 richieste di iscrizione");
   passo((await page.$$("#da-confermare li.scheda")).length >= 1, "prenotazioni da confermare: " + (await page.$$("#da-confermare li.scheda")).length);
   await foto("09-admin");
   await page.click("#tab-imp-btn"); await page.waitForTimeout(500);
@@ -87,8 +93,29 @@ fs.mkdirSync(OUT, {recursive: true});
   await page.click(".demo-striscia button"); await page.click('#dlg-demo [data-demo=ospite]');
   await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(800);
   passo((await page.textContent("#utente")) === "Ospite", "ospite");
+  passo(/confermata dal direttivo/.test(await page.textContent("#nota-conferma-ospite")), "circolo con soci: prenotazione dell'ospite da confermare");
   passo((await page.$$("#griglia .pren.occupato")).length > 3, "ospite: biliardi occupati senza nomi");
   await foto("11-ospite");
+  // locale aperto: l'ospite prenota con il telefono, vale subito
+  await page.click(".demo-striscia button"); await page.click('#dlg-demo [data-locale=aperto]');
+  await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(800);
+  await page.click("#scegli-giorno button:nth-child(2)");
+  const lib = await page.$("#griglia .cella.libera:not(.passata)"); await lib.click();
+  await page.click("#sel-avanti");
+  await page.fill("#form-prenota [name=nomeOspite]", "Luigi Verdi");
+  await page.fill("#form-prenota [name=telOspite]", "333 9876543");
+  await page.check("#form-prenota [name=solo]");
+  await foto("11b-ospite-aperto");
+  await page.click("#form-prenota [type=submit]"); await page.waitForTimeout(700);
+  passo(/Prenotazione fatta/.test(await page.textContent("#toast")), "locale aperto: l'ospite prenota con il telefono (" + await page.textContent("#toast") + ")");
+  const tel = await page.evaluate(() => JSON.stringify(DEMO_PRENOTA.db().contatti));
+  passo(/333 9876543/.test(tel), "telefono salvato a parte");
+  // solo dal banco
+  await page.click(".demo-striscia button"); await page.click('#dlg-demo [data-locale=banco]');
+  await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(800);
+  passo(/banco/.test(await page.textContent("#avviso-tocca")), "solo dal banco: l'ospite guarda soltanto");
+  await page.click(".demo-striscia button"); await page.click('#dlg-demo [data-locale=aperto]');
+  await page.waitForSelector("#app:not([hidden])");
   // desktop
   await page.setViewportSize({width: 1280, height: 860});
   await page.click(".demo-striscia button"); await page.click('#dlg-demo [data-demo=socio]');

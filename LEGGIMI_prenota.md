@@ -66,12 +66,13 @@ stesso browser), la scheda passa a rileggere le prenotazioni ogni 15 secondi (`a
 
 | Nodo | Contenuto |
 |---|---|
-| `config` | configurazione del circolo, **leggibile da tutti** (serve già nella pagina di accesso), scritta solo da un admin: `nome` (facoltativo), `colore` (#rrggbb), `tavoli` (1–12), `giorniAvanti` (1–14, per «sempre»), `settimana/<g>/<f>` |
+| `config` | configurazione del circolo, **leggibile da tutti** (serve già nella pagina di accesso), scritta solo da un admin: `nome` (facoltativo), `colore` (#rrggbb), `tavoli` (1–12), `giorniAvanti` (1–14, per «sempre»), `settimana/<g>/<f>`, `modo` (soci, aperto, banco), `conferma` (gestore, subito), `biliardi/t<N>` (`sp` = birilli, pool, boccette; `nome` facoltativo, al massimo 24 caratteri) |
 | `config/settimana/<g>/<f>` | `g` = giorno della settimana, **0 = lunedì … 6 = domenica** (un giorno senza fasce è chiuso); `f` = `f0`…`f3`. Campi: `da`, `al` (primo e ultimo inizio), `fine` (si deve finire entro), in minuti dalla mezzanotte a passi di 30; `apTipo` = `sempre` (dalla mezzanotte di `giorniAvanti` giorni prima), `mezzanotte` (dalle 0 del giorno stesso), `ora` (dalle `apOra` di `apGiorni` giorni prima) |
 | `logo` | logo del circolo come testo `data:image/…` (al massimo ~300 kB, ridotto a 256 px nel browser); leggibile da tutti, scritto solo da un admin. Senza: `img/pallino-prenota.svg` |
 | `soci/<uid>` | `nome`, `livello` (principiante, intermedio, esperto), `stato` (attesa, attivo, sospeso), `ruolo` (socio, admin), `nuovoFinoAl` (AAAA-MM-GG, badge "nuovo socio"), `padrino` (vero/falso), `creato` |
 | `privati/<uid>` | `email` (la vedono solo il socio e gli amministratori) |
-| `prenotazioni/<AAAA-MM-GG>/<id>` | `tavolo`, `min` (minuti dalla mezzanotte), `durata` (minuti), `inizio`/`fine`/`apertura` (ms), `titolare`, `titolareNome`, `avversario` (uid, se socio), `avversarioNome` (anche scritto a mano), `ospite` (vero se l'avversario non è socio), `g` e `f` (giorno della settimana e fascia, dal 13/12/2026: le regole li usano per controllare orari e apertura), `daOspite` (vero se prenotata da un'utenza ospite), `stato` (aperta, confermata, da_confermare, annullata, scaduta), `livello`, `nota`, `scade` (ms), `partita`, `creata` |
+| `prenotazioni/<AAAA-MM-GG>/<id>` | `tavolo`, `min` (minuti dalla mezzanotte), `durata` (minuti), `inizio`/`fine`/`apertura` (ms), `titolare`, `titolareNome`, `avversario` (uid, se socio), `avversarioNome` (anche scritto a mano), `ospite` (vero se l'avversario non è socio), `g` e `f` (giorno della settimana e fascia, dal 13/12/2026: le regole li usano per controllare orari e apertura), `daOspite` (vero se prenotata da un'utenza ospite), `perConto` (vero se l'ha fatta un amministratore per un cliente: il nome del cliente è in `titolareNome`), `stato` (aperta, confermata, da_confermare, annullata, scaduta), `livello`, `nota`, `scade` (ms), `partita`, `creata` |
+| `contatti/<AAAA-MM-GG>/<id>` | `tel`: telefono di chi ha prenotato senza registrarsi (obbligatorio nei locali aperti) o dato al banco; lo scrive solo chi ha fatto la prenotazione (o un amministratore), lo leggono solo gli amministratori |
 | `slot/<AAAA-MM-GG>/<tavolo>/<HHMM>` | id della prenotazione che occupa quella mezz'ora: le regole permettono di scriverlo solo se è vuoto, così due prenotazioni non possono sovrapporsi |
 
 ## Regole di funzionamento
@@ -173,9 +174,10 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
   le prenotazioni si generano ogni giorno e si salvano nel browser (`pprenota_demo_db`), così chi prova ritrova quello che ha fatto.
   Il giorno dopo la demo riparte da capo. In `js/config.js` le chiavi del browser hanno prefisso `pprenota_demo_` quando
   `window.DEMO` è vero: la demo non tocca la sessione dell'app vera (stesso indirizzo).
-- Alla prima visita si entra come **Marco Rossi** (socio e padrino). La striscia gialla «DEMO» in alto ha **Cambia utente**:
-  Marco Rossi (socio), Tommaso Riva (nuovo socio), Andrea Ferri (amministratore: schede Admin e Impostazioni), Ospite; e
-  **Ricomincia da capo**. Funzionano anche registrazione (finisce tra le richieste da approvare) e accesso con le email
+- Il circolo inventato è un **locale aperto** con conferma immediata, 4 biliardi a birilli e 2 da pool («Pool 1», «Pool 2»).
+  Alla prima visita si entra come **Marco Rossi** (cliente registrato e padrino). La striscia gialla «DEMO» in alto ha
+  **Cambia utente o locale**: Marco Rossi, Tommaso Riva (nuovo), Andrea Ferri (amministratore: schede Admin e Impostazioni),
+  Ospite; il **tipo di locale** (locale aperto, circolo con soci, solo dal banco); e **Ricomincia da capo**. Funzionano anche registrazione (finisce tra le richieste da approvare) e accesso con le email
   `nome.cognome@esempio.it` e qualunque password.
 - `?video` nell'indirizzo nasconde la striscia (riprese per il filmato).
 - **Dopo ogni modifica a `index.html`** rilanciare `python3 strumenti/crea_demo.py`.
@@ -193,6 +195,17 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 - Niente notifiche: i soci vedono le novità aprendo l'app.
 
 ## Storia delle versioni
+
+- **2026-12-17 (3)** — **Chi prenota** (punto 1 della lista per i locali pubblici). In `config`: `modo` = `soci` (come prima,
+  predefinito), `aperto` (prenota chiunque con nome e **telefono**; l'iscrizione è attiva subito, senza approvazione; le parole
+  diventano «clienti» e «gestore», funzione `P()` e attributi `data-p`), `banco` (i clienti guardano, prenotano solo gli
+  amministratori); `conferma` = `gestore` (predefinito: prenotazioni di chi non è registrato da confermare) o `subito`.
+  Gli amministratori prenotano **per un cliente** (`perConto: true`, nome del cliente in `titolareNome`, telefono facoltativo).
+  Il telefono sta nel nuovo nodo **`contatti/<data>/<id>/tel`**, leggibile solo dagli amministratori; «Togli i nomi» cancella
+  anche i telefoni. Statistiche: tipi «Dal banco» e «Senza registrazione (app)». Manuale e informativa aggiornati.
+  **Regole del database cambiate** (prenotazioni, soci, config, nuovo nodo contatti): da pubblicare. Con le regole vecchie l'app
+  continua a funzionare come circolo con soci, ma il salvataggio delle Impostazioni viene rifiutato.
+  Demo: locale aperto, con la scelta del tipo di locale. `?v=2026121706`.
 
 - **2026-12-17 (2)** — **Specialità e pagine** (punti 2 e 3 della lista per i locali pubblici): nodo facoltativo `config/biliardi`
   (`t1`…`t12` → `{sp: birilli|pool|boccette, nome?}`), scritto dalla scheda Impostazioni; senza, tutti a birilli e «Biliardo N».

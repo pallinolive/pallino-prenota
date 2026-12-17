@@ -50,6 +50,8 @@ function disegnaGriglia(){
   const data = S.giorno, lista = prenDi(data), ora = Date.now();
   disegnaGiorni();
   disegnaGruppi();
+  $("#avviso-tocca").innerHTML = puoPrenotare() ? "Tocca uno spazio <b>verde</b>: si prenotano 2 ore, poi puoi allungare, accorciare o spostare."
+    : "Gli spazi <b>verdi</b> sono liberi. Per prenotare rivolgiti al banco o telefona al locale.";
   disegnaAvvisoConfig();
 
   /* avviso per i padrini: nuovi soci che cercano un avversario */
@@ -57,8 +59,8 @@ function disegnaGriglia(){
     .filter(p => p.stato === "aperta" && nuovoSocio(p.titolare) && p.titolare !== S.uid);
   $("#avviso-padrini").hidden = !(S.io && S.io.padrino && nuovi.length);
   $("#avviso-padrini").innerHTML = nuovi.length === 1
-    ? `<b>${esc(nuovi[0].titolareNome)}</b>, nuovo socio, cerca un avversario ${nomeGiorno(nuovi[0].d)} alle ${hhmm(nuovi[0].min)}.`
-    : `${nuovi.length} nuovi soci cercano un avversario: guarda «Avversari».`;
+    ? `<b>${esc(nuovi[0].titolareNome)}</b>, ${P().nuovo}, cerca un avversario ${nomeGiorno(nuovi[0].d)} alle ${hhmm(nuovi[0].min)}.`
+    : `${nuovi.length} ${P().nuovi} cercano un avversario: guarda «Avversari».`;
 
   const g = $("#griglia"), fs = fasceDi(data);
   $("#regole-giorno").innerHTML = fs.length
@@ -93,7 +95,7 @@ function disegnaGriglia(){
   lista.forEach(p => {
     if(S.sel && S.sel.id === p.id) return;   /* in modifica: la mostra la selezione */
     if(!tav.includes(p.tavolo)) return;       /* biliardo di un'altra scheda */
-    const mia = p.titolare === S.uid || p.avversario === S.uid, d = durataDi(p);
+    const mia = (p.titolare === S.uid && !p.perConto) || p.avversario === S.uid, d = durataDi(p);
     let chi;
     if(p.stato === "occupato") chi = "Occupato";
     else if(p.stato === "aperta") chi = `<b>${esc(p.titolareNome)}</b><br>cerca avversario`;
@@ -184,8 +186,9 @@ function apriLiberi(){
 }
 function disegnaLiberi(){
   const data = S.giorno, min = +$("#liberi-ora").value, liberi = liberiAlle(data, min), f = fasciaDi(data, min);
-  const ok = f && prenotabile(data, min), piu = specialitaPresenti().length > 1;
-  let h = ok ? "" : `<li class="vuoto">A quest'ora non si prenota ancora: si prenota ${f ? testoApertura(f) : ""}.</li>`;
+  const ok = f && prenotabile(data, min) && puoPrenotare(), piu = specialitaPresenti().length > 1;
+  let h = !puoPrenotare() ? `<li class="vuoto">Per prenotare rivolgiti al banco o telefona al locale.</li>`
+    : ok ? "" : `<li class="vuoto">A quest'ora non si prenota ancora: si prenota ${f ? testoApertura(f) : ""}.</li>`;
   if(!liberi.length) h += `<li class="vuoto">Alle ${hhmm(min)} sono tutti occupati.</li>`;
   specialitaPresenti().forEach(sp => {
     const qui = liberi.filter(x => infoTavolo(x.t).sp === sp);
@@ -227,6 +230,7 @@ function erroreSel(s){
   return "";
 }
 function nuovaSelezione(tavolo, min){
+  if(!puoPrenotare()) return toast("Per prenotare rivolgiti al banco o telefona al locale");
   const lista = prenDi(S.giorno);
   let d = STEP();
   const fine = (fasciaDi(S.giorno, min) || {fine: CHIUDE(S.giorno)}).fine;

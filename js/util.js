@@ -29,7 +29,7 @@ const ATTIVE = ["aperta", "confermata", "da_confermare"];
 const isAdmin = () => !!(S.io && S.io.ruolo === "admin" && S.io.stato === "attivo");
 const nomeDi = uid => (S.soci[uid] && S.soci[uid].nome) || "Socio";
 const nuovoSocio = uid => { const s = S.soci[uid]; return !!(s && s.nuovoFinoAl && s.nuovoFinoAl >= S.oggi); };
-const badgeNuovo = uid => nuovoSocio(uid) ? ' <span class="badge">nuovo socio</span>' : "";
+const badgeNuovo = uid => nuovoSocio(uid) ? ` <span class="badge">${P().nuovo}</span>` : "";
 
 /* messaggio breve in basso */
 let toastT = null;
@@ -107,6 +107,8 @@ function normalizzaConfig(c){
   if(c.tavoli) n.tavoli = +c.tavoli;
   if(c.giorniAvanti) n.giorniAvanti = +c.giorniAvanti;
   if(c.biliardi && typeof c.biliardi === "object") n.biliardi = c.biliardi;
+  if(["soci", "aperto", "banco"].includes(c.modo)) n.modo = c.modo;
+  if(["subito", "gestore"].includes(c.conferma)) n.conferma = c.conferma;
   if(c.settimana){
     const sett = comeOggetto(c.settimana);
     n.settimana = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(g => [g, comeOggetto(sett[g])]));
@@ -118,6 +120,12 @@ function infoTavolo(t){
   const b = (CFG.biliardi || {})["t" + t] || {};
   return {sp: SPECIALITA[b.sp] ? b.sp : "birilli", nome: String(b.nome || "").trim()};
 }
+/* parole che cambiano con il tipo di locale: circolo con soci e direttivo, oppure locale con clienti e gestore */
+const P = () => CFG.modo === "soci"
+  ? {socio: "socio", soci: "soci", Soci: "Soci", direttivo: "direttivo", nuovo: "nuovo socio", nuovi: "nuovi soci"}
+  : {socio: "cliente", soci: "clienti", Soci: "Clienti", direttivo: "gestore", nuovo: "nuovo cliente", nuovi: "nuovi clienti"};
+/* chi può prenotare adesso: con «solo dal banco» soltanto gli amministratori */
+const puoPrenotare = () => CFG.modo !== "banco" || isAdmin();
 const nomeTavolo = t => infoTavolo(t).nome || "Biliardo " + t;
 const tuttiTavoli = () => Array.from({length: CFG.tavoli}, (_, i) => i + 1);
 const tavoliDi = sp => tuttiTavoli().filter(t => infoTavolo(t).sp === sp);

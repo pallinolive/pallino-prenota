@@ -9,8 +9,9 @@ for(const f of ["js/config.js", "js/util.js"]) vm.runInContext(fs.readFileSync(p
 String.prototype.matches = function(r){ return r.test(String(this)); };
 String.prototype.beginsWith = function(p){ return String(this).startsWith(p); };
 class Snap{
-  constructor(v){ this.v = v === undefined ? null : v; }
-  child(p){ let v = this.v; for(const k of String(p).split("/").filter(Boolean)){ v = v && typeof v === "object" ? v[k] : undefined; } return new Snap(v); }
+  constructor(v, padre){ this.v = v === undefined ? null : v; this.padre = padre || null; }
+  child(p){ let s = this; for(const k of String(p).split("/").filter(Boolean)) s = new Snap(s.v && typeof s.v === "object" ? s.v[k] : undefined, s); return s; }
+  parent(){ return this.padre || new Snap(null); }
   val(){ return this.v === undefined ? null : this.v; }
   exists(){ return this.v !== null && this.v !== undefined; }
   hasChildren(ks){ return this.exists() && typeof this.v === "object" && ks.every(k => this.v[k] !== undefined && this.v[k] !== null); }
@@ -18,7 +19,7 @@ class Snap{
 }
 const regole = JSON.parse(fs.readFileSync(path.join(REPO, "regole_database.json"), "utf8")).rules;
 const WRITE = regole.prenotazioni.$data.$id[".write"];
-const valuta = (expr, env) => Function("root", "newData", "data", "auth", "now", "$g", "$f", "return (" + expr + ");")(env.root, env.newData, env.data, env.auth, env.now, env.$g, env.$f);
+const valuta = (expr, env) => Function("root", "newData", "data", "auth", "now", "$g", "$f", "$t", "$data", "$id", "return (" + expr + ");")(env.root, env.newData, env.data, env.auth, env.now, env.$g, env.$f, env.$t, env.$data, env.$id);
 
 // configurazione finta: lun–dom come B2P (mattino 21 sera prima, pomeriggio 9 stesso giorno),
 // sabato invece "sempre" (7 giorni) e "mezzanotte"; domenica chiuso
@@ -35,8 +36,13 @@ function prenota(data, min, durata, tavolo, extra = {}){
   return {tavolo, min, durata, inizio, fine: inizio + durata * 60000, apertura: ctx.apreAlle(data, min, f), g: ctx.giornoSett(data), f: f ? f.id : "f0",
     titolare: UID, titolareNome: "Mario Rossi", stato: "confermata", ...extra};
 }
-function prova(nome, p, now, atteso){
-  const ok = !!valuta(WRITE, {root: new Snap(db), newData: new Snap(p), data: new Snap(null), auth: {uid: UID, provider: "password"}, now});
+/* opz: auth (chi scrive), cfg (campi da aggiungere alla configurazione), tel (telefono nel nodo contatti) */
+function prova(nome, p, now, atteso, opz = {}){
+  const data = new Date(p.inizio + 7200000).toISOString().slice(0, 10), id = "p1";
+  const radice = {...db, config: {...db.config, ...(opz.cfg || {})}};
+  const nuova = {...radice, prenotazioni: {[data]: {[id]: p}}, contatti: opz.tel ? {[data]: {[id]: {tel: opz.tel}}} : {}};
+  const ok = !!valuta(WRITE, {root: new Snap(radice), newData: new Snap(nuova).child(`prenotazioni/${data}/${id}`), data: new Snap(null),
+    auth: opz.auth || {uid: UID, provider: "password"}, now, $data: data, $id: id});
   const app = now >= p.apertura && !!ctx.fasciaDi(new Date(p.inizio + 7200000).toISOString().slice(0, 10), p.min);
   console.log((ok === atteso ? "OK   " : "ERR  ") + nome + " → regole " + (ok ? "accettano" : "rifiutano"));
   return ok === atteso;
@@ -78,6 +84,49 @@ T("lun 2026-10-26 mattino (giorno dopo il ritorno all'ora solare)", prenota("202
 T("sab 2027-04-03 «sempre» 7 giorni prima, a cavallo del cambio d'ora", prenota("2027-04-03", 600, 60, 1), ms("2027-03-27", 0), true);
 // cerco avversario: scadenza 3 ore prima
 T("cerco avversario, scade 3 h prima", prenota("2026-12-15", 1200, 120, 1, {stato: "aperta", scade: ms("2026-12-15", 1020), livello: "intermedio"}), ms("2026-12-15", 600), true);
+// chi prenota: modo del locale (soci / aperto / banco), conferma delle prenotazioni senza registrazione, prenotazioni dal banco
+const ANON = {uid: "anon1", provider: "anonymous"}, ADM = {uid: "admin1", provider: "password"};
+db.soci.admin1 = {nome: "Anna Admin", stato: "attivo", ruolo: "admin"};
+const quando = ms("2026-12-15", 600);
+const ospite = (extra = {}) => prenota("2026-12-15", 900, 60, 1, {titolare: "anon1", titolareNome: "Luigi Verdi", stato: "da_confermare", daOspite: true, ...extra});
+T("ospite, circolo di soci: da confermare", ospite(), quando, true, {auth: ANON});
+T("ospite, circolo di soci: confermata da solo (no)", ospite({stato: "confermata"}), quando, false, {auth: ANON});
+T("ospite, conferma «subito»: confermata", ospite({stato: "confermata"}), quando, true, {auth: ANON, cfg: {conferma: "subito"}});
+T("ospite, conferma «subito»: da confermare (no)", ospite(), quando, false, {auth: ANON, cfg: {conferma: "subito"}});
+T("locale aperto, senza telefono (no)", ospite(), quando, false, {auth: ANON, cfg: {modo: "aperto"}});
+T("locale aperto, con telefono", ospite(), quando, true, {auth: ANON, cfg: {modo: "aperto"}, tel: "333 1234567"});
+T("solo banco: ospite (no)", ospite(), quando, false, {auth: ANON, cfg: {modo: "banco"}, tel: "333 1234567"});
+T("solo banco: socio registrato (no)", prenota("2026-12-15", 900, 60, 1), quando, false, {cfg: {modo: "banco"}});
+const banco = (extra = {}) => prenota("2026-12-15", 900, 60, 1, {titolare: "admin1", titolareNome: "Carlo Bianchi", perConto: true, ...extra});
+T("solo banco: il gestore per un cliente", banco(), quando, true, {auth: ADM, cfg: {modo: "banco"}});
+T("solo banco: il gestore per sé", banco({titolareNome: "Anna Admin", perConto: undefined}), quando, true, {auth: ADM, cfg: {modo: "banco"}});
+T("circolo di soci: il gestore per un cliente", banco(), quando, true, {auth: ADM});
+T("un socio «per conto» di un altro (no)", prenota("2026-12-15", 900, 60, 1, {titolareNome: "Carlo Bianchi", perConto: true}), quando, false);
+T("il gestore con un nome diverso senza «per conto» (no)", banco({perConto: undefined}), quando, false, {auth: ADM});
+// iscrizione: attiva subito solo nei locali aperti
+const SW = regole.soci.$uid[".write"];
+const iscr = (n, stato, modo, atteso) => {
+  const ok = !!Function("root", "newData", "data", "auth", "$uid", "return (" + SW + ");")(new Snap({...db, config: {...db.config, modo}}),
+    new Snap({nome: "Nuovo Cliente", stato, ruolo: "socio"}), new Snap(null), {uid: "nuovo1", provider: "password"}, "nuovo1");
+  console.log((ok === atteso ? "OK   " : "ERR  ") + n + " → " + (ok ? "accettata" : "rifiutata")); tutto = tutto && ok === atteso;
+};
+iscr("iscrizione in attesa (circolo di soci)", "attesa", undefined, true);
+iscr("iscrizione già attiva (circolo di soci, no)", "attivo", undefined, false);
+iscr("iscrizione già attiva (locale aperto)", "attivo", "aperto", true);
+// telefono: solo chi ha fatto la prenotazione (o un amministratore)
+const CW = regole.contatti.$data.$id;
+const tel = (n, auth, titolare, valore, atteso) => {
+  const nuova = {prenotazioni: {"2026-12-15": {p1: {titolare}}}, contatti: {"2026-12-15": {p1: {tel: valore}}}};
+  const nd = new Snap(nuova).child("contatti/2026-12-15/p1");
+  const ok = !!valuta(CW[".write"], {root: new Snap(db), newData: nd, data: new Snap(null), auth, $data: "2026-12-15", $id: "p1"})
+    && !!valuta(CW.tel[".validate"], {newData: nd.child("tel")});
+  console.log((ok === atteso ? "OK   " : "ERR  ") + n + " → " + (ok ? "accettato" : "rifiutato")); tutto = tutto && ok === atteso;
+};
+tel("telefono di chi prenota", ANON, "anon1", "+39 333 123 4567", true);
+tel("telefono su una prenotazione altrui (no)", ANON, "anon2", "333 1234567", false);
+tel("telefono con lettere (no)", ANON, "anon1", "chiamami", false);
+tel("telefono scritto dal gestore", ADM, "admin1", "051 123456", true);
+
 // regole della configurazione
 const C = regole.config;
 const vcfg = c => {
@@ -88,6 +137,9 @@ const vcfg = c => {
       for(const [g, fsx] of Object.entries(v)){ ok = ok && valuta(r.$g[".validate"], {newData: new Snap(fsx), $g: g});
         for(const [fid, fx] of Object.entries(fsx)){ ok = ok && valuta(r.$g.$f[".validate"], {newData: new Snap(fx), $f: fid});
           for(const [kk, vv] of Object.entries(fx)) ok = ok && valuta((r.$g.$f[kk] || r.$g.$f.$altro)[".validate"] + "", {newData: new Snap(vv)}); } }
+    }else if(k === "biliardi"){
+      for(const [t, b] of Object.entries(v)){ ok = ok && valuta(r.$t[".validate"], {newData: new Snap(b), $t: t});
+        for(const [kk, vv] of Object.entries(b)) ok = ok && valuta((r.$t[kk] || r.$t.$altro)[".validate"] + "", {newData: new Snap(vv)}); }
     }else ok = ok && (r[".validate"] === false ? false : valuta(r[".validate"], {newData: new Snap(v)}));
   }
   return !!ok;
@@ -101,5 +153,11 @@ t2("colore non valido", {...cfg, colore: "blu"}, false);
 t2("fascia con fine prima dell'ultimo inizio", {...cfg, settimana: {0: {f0: {da: 600, al: 900, fine: 900, apTipo: "mezzanotte"}}}}, false);
 t2("ora non a mezz'ora", {...cfg, settimana: {0: {f0: {da: 610, al: 900, fine: 1440, apTipo: "mezzanotte"}}}}, false);
 t2("campo sconosciuto", {...cfg, extra: 1}, false);
+t2("locale aperto, conferma subito", {...cfg, modo: "aperto", conferma: "subito"}, true);
+t2("modo sconosciuto", {...cfg, modo: "tutti"}, false);
+t2("biliardi con specialità e nome", {...cfg, biliardi: {t1: {sp: "birilli"}, t2: {sp: "pool", nome: "Pool 1"}}}, true);
+t2("specialità sconosciuta", {...cfg, biliardi: {t1: {sp: "carambola"}}}, false);
+t2("biliardo 13", {...cfg, biliardi: {t13: {sp: "pool"}}}, false);
+t2("nome del biliardo troppo lungo", {...cfg, biliardi: {t1: {sp: "pool", nome: "x".repeat(25)}}}, false);
 console.log(tutto ? "\nTUTTE LE PROVE SUPERATE" : "\nCI SONO ERRORI");
 process.exit(tutto ? 0 : 1);

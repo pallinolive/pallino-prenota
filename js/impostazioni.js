@@ -53,6 +53,27 @@ function applicaAspetto(){
   const col = /^#[0-9a-fA-F]{6}$/.test(CFG.colore) ? CFG.colore : CONFIG_PROPOSTA.colore;
   document.documentElement.style.setProperty("--home", col);
   document.documentElement.style.setProperty("--on-home", testoSopra(col));
+  aspettoModo();
+}
+/* testi che dipendono dal tipo di locale (Impostazioni → Chi prenota) */
+function aspettoModo(){
+  const p = P(), modo = CFG.modo, subito = CFG.conferma === "subito";
+  $$("[data-p]").forEach(e => { if(p[e.dataset.p]) e.textContent = p[e.dataset.p]; });
+  const conferma = subito ? "La prenotazione vale subito." : `La prenotazione viene confermata dal ${p.direttivo}.`;
+  $("#vai-registrati").hidden = modo === "banco";
+  if(modo === "banco" && !$("#form-registrati").hidden) $(".scegli-accesso button").click();
+  $("#domanda-ospite").textContent = modo === "banco" ? "Vuoi sapere quali biliardi sono liberi?" : modo === "aperto" ? "Non vuoi registrarti, o usi il tablet della sala?" : "Non sei registrato, o usi il tablet della sala?";
+  $("#entra-ospite").textContent = modo === "banco" ? "Guarda i biliardi liberi" : modo === "aperto" ? "Prenota senza registrarti" : "Entra come ospite";
+  $("#nota-ospite").textContent = modo === "banco" ? "Per prenotare rivolgiti al banco o telefona al locale."
+    : modo === "aperto" ? `Scrivi il tuo nome e il telefono. ${conferma}` : `Da ospite prenoti scrivendo i nomi dei giocatori. ${conferma}`;
+  $("#testo-registrati").textContent = modo === "aperto"
+    ? "Registrati con la tua email: prenoti senza riscrivere i tuoi dati ogni volta e puoi cercare un avversario."
+    : "Registrati con la tua email. Il direttivo controlla che tu sia socio e abilita l'utenza: poi potrai prenotare.";
+  $("#testo-profilo-ospite").textContent = modo === "banco" ? "Qui vedi quali biliardi sono liberi. Per prenotare rivolgiti al banco o telefona al locale."
+    : `Le tue prenotazioni restano su questo dispositivo. ${conferma} ` + (modo === "aperto" ? "Se ti registri non devi riscrivere i tuoi dati e puoi cercare un avversario." : "Se sei socio, esci e registrati: potrai cercare avversari.");
+  $("#campo-tel-ospite").hidden = modo !== "aperto";
+  $("#nota-conferma-ospite").textContent = conferma;
+  document.body.classList.toggle("solo-banco", modo === "banco");
 }
 /* avviso quando nel database non c'è ancora una configurazione */
 function disegnaAvvisoConfig(){
@@ -60,7 +81,7 @@ function disegnaAvvisoConfig(){
   a.hidden = CFG_SALVATA;
   a.innerHTML = isAdmin()
     ? "La configurazione del circolo non è ancora salvata: apri <b>Impostazioni</b>, controlla i valori proposti e tocca <b>Salva</b>. Finché non la salvi, non si può prenotare."
-    : "L'app non è ancora configurata: per ora non si può prenotare. Avvisa il direttivo.";
+    : `L'app non è ancora configurata: per ora non si può prenotare. Avvisa il ${P().direttivo}.`;
 }
 
 /* ================= scheda Impostazioni (admin) ================= */
@@ -77,6 +98,8 @@ function apriImpostazioni(){
   f.colore.value = BOZZA.colore;
   f.tavoli.value = BOZZA.tavoli;
   f.giorniAvanti.value = BOZZA.giorniAvanti;
+  f.modoLocale.value = BOZZA.modo;
+  f.conferma.value = BOZZA.conferma;
   BOZZA.biliardi = Object.fromEntries(Array.from({length: MAX_TAVOLI}, (_, i) => ["t" + (i + 1), infoTavolo(i + 1)]));
   disegnaBiliardi();
   $("#imp-logo").src = LOGO || LOGO_PALLINO;
@@ -176,6 +199,8 @@ function configDaSalvare(){
     colore: f.colore.value,
     tavoli: Math.round(+f.tavoli.value),
     giorniAvanti: Math.round(+f.giorniAvanti.value),
+    modo: f.modoLocale.value || "soci",
+    conferma: f.conferma.value || "gestore",
     settimana: {}
   };
   if(!(c.tavoli >= 1 && c.tavoli <= MAX_TAVOLI)) throw `Il numero di biliardi va da 1 a ${MAX_TAVOLI}`;

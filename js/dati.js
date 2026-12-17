@@ -15,7 +15,7 @@ const ERRORI = {
   INVALID_EMAIL: "L'indirizzo email non è valido",
   EMAIL_EXISTS: "Con questa email c'è già un'utenza: usa «Accedi»",
   WEAK_PASSWORD: "Password troppo corta: almeno 6 caratteri",
-  USER_DISABLED: "Utenza disattivata: contatta il direttivo",
+  USER_DISABLED: "Utenza disattivata: contatta il circolo",
   TOO_MANY_ATTEMPTS_TRY_LATER: "Troppi tentativi: riprova tra qualche minuto",
   PERMISSION_DENIED: "Operazione non permessa",
   rete: "Connessione assente: riprova",

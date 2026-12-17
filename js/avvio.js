@@ -42,7 +42,7 @@ $("#form-completa").addEventListener("submit", async e => {
 async function creaScheda(nome, livello){
   nome = nomeProprio(nome).slice(0, 60);
   await dbWrite({
-    ["soci/" + session.uid]: {nome, livello, stato: "attesa", ruolo: "socio", creato: ORA_SERVER},
+    ["soci/" + session.uid]: {nome, livello, stato: CFG.modo === "aperto" ? "attivo" : "attesa", ruolo: "socio", creato: ORA_SERVER},
     ["privati/" + session.uid]: {email: session.email}
   });
   avvia();
@@ -109,7 +109,7 @@ async function avvia(){
   }
   if(!io){ $("#form-completa").livello.innerHTML = LIVELLI.map(l => `<option>${l}</option>`).join(""); mostra("completa"); return; }
   if(io.stato === "attesa"){ $("#attesa-nome").textContent = io.nome; mostra("attesa"); return; }
-  if(io.stato !== "attivo"){ toast("Utenza sospesa: contatta il direttivo"); session = null; salvaSessione(); mostra("accesso"); return; }
+  if(io.stato !== "attivo"){ toast(`Utenza sospesa: contatta il ${P().direttivo}`); session = null; salvaSessione(); mostra("accesso"); return; }
 
   S.uid = session.uid; S.io = io; S.ospite = false;
   mostraUtente(io.nome);

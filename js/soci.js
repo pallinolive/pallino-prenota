@@ -26,7 +26,12 @@ $("#esci").addEventListener("click", esci);
 
 /* ================= gestione soci (admin) ================= */
 let emails = {};
-async function caricaEmail(){ try{ emails = (await dbGet("privati")) || {}; }catch(e){ emails = {}; } disegnaSoci(); sistemaNomi(); }
+let telefoni = {};
+async function caricaEmail(){
+  try{ emails = (await dbGet("privati")) || {}; }catch(e){ emails = {}; }
+  try{ telefoni = (await dbGet("contatti", `&orderBy="$key"&startAt="${S.oggi}"`)) || {}; }catch(e){ telefoni = {}; }
+  disegnaSoci(); sistemaNomi();
+}
 
 /* quando un admin apre la scheda Admin, i nomi dei soci scritti in modo diverso vengono uniformati (Mario Rossi) */
 async function sistemaNomi(){
@@ -47,6 +52,7 @@ function disegnaSoci(){
     <li class="scheda">
       <div class="grande"><b>${NomeGiorno(p.data)} ${fascia(p.min, durataDi(p))}</b> · ${esc(nomeTavolo(p.tavolo))}</div>
       <div><b>${esc(p.titolareNome)}</b> ${p.avversarioNome ? "con <b>" + esc(p.avversarioNome) + "</b>" : "da solo"}</div>
+      ${((telefoni[p.data] || {})[p.id] || {}).tel ? `<div class="meta">Telefono ${esc(telefoni[p.data][p.id].tel)}</div>` : ""}
       <button class="btn" data-pren="${p.id}" data-data="${p.data}">Apri</button>
     </li>`).join("") : `<li class="vuoto">Nessuna prenotazione da confermare.</li>`;
   const mail = id => esc((emails[id] && emails[id].email) || "");
@@ -59,9 +65,9 @@ function disegnaSoci(){
     <li class="scheda${s.stato === "sospeso" ? " spento" : ""}" data-id="${s.id}">
       <div class="grande"><b>${esc(s.nome)}</b>${s.stato === "sospeso" ? " · sospeso" : ""}</div>
       <div class="meta">${[mail(s.id), esc(s.livello || "")].filter(Boolean).join(" · ")}</div>
-      <label class="spunta"><input type="checkbox" data-campo="padrino" ${s.padrino ? "checked" : ""}> Padrino dei nuovi soci</label>
+      <label class="spunta"><input type="checkbox" data-campo="padrino" ${s.padrino ? "checked" : ""}> Padrino dei ${P().nuovi}</label>
       <label class="spunta"><input type="checkbox" data-campo="admin" ${s.ruolo === "admin" ? "checked" : ""} ${s.id === S.uid ? "disabled" : ""}> Amministratore</label>
-      <label class="in-riga">Badge «nuovo socio» fino al <input type="date" data-campo="nuovoFinoAl" value="${esc(s.nuovoFinoAl || "")}"> <span class="meta">(vuoto: nessun badge)</span></label>
+      <label class="in-riga">Badge «${P().nuovo}» fino al <input type="date" data-campo="nuovoFinoAl" value="${esc(s.nuovoFinoAl || "")}"> <span class="meta">(vuoto: nessun badge)</span></label>
       ${s.id === S.uid ? "" : s.stato === "sospeso"
         ? `<button class="btn" data-az="riattiva">Riattiva</button>`
         : `<button class="btn pericolo" data-az="sospendi">Sospendi</button>`}
@@ -131,6 +137,8 @@ $("#anonimizza").addEventListener("click", async e => {
     const pren = (await dbGet("prenotazioni", `&orderBy="$key"&endAt="${ultimo}"`)) || {};
     const w = {};
     Object.entries(pren).forEach(([data, g]) => Object.entries(g || {}).forEach(([id, p]) => togliNomi(w, data, id, p)));
+    const tel = (await dbGet("contatti", `&orderBy="$key"&endAt="${ultimo}"`)) || {};
+    Object.entries(tel).forEach(([data, g]) => Object.keys(g || {}).forEach(id => w["contatti/" + data + "/" + id] = null));
     const nPren = quante(w);
     if(!nPren){ toast(`Niente da fare: nessun nome nelle prenotazioni fino al ${dataIt(ultimo)}`); return; }
     if(!(await chiedi(`Togliere i nomi da ${nPren} prenotazioni fino al ${dataIt(ultimo)}? Non si può tornare indietro.`, "Sì, togli i nomi", "No"))) return;

@@ -12,13 +12,14 @@ const regole = JSON.parse(fs.readFileSync(path.join(REPO, "regole_database.json"
 String.prototype.matches = function(r){ return r.test(String(this)); };
 String.prototype.beginsWith = function(p){ return String(this).startsWith(p); };
 class Snap{
-  constructor(v){ this.v = v === undefined ? null : v; }
-  child(p){ let v = this.v; for(const k of String(p).split("/").filter(Boolean)) v = v && typeof v === "object" ? v[k] : undefined; return new Snap(v); }
+  constructor(v, padre){ this.v = v === undefined ? null : v; this.padre = padre || null; }
+  child(p){ let s = this; for(const k of String(p).split("/").filter(Boolean)) s = new Snap(s.v && typeof s.v === "object" ? s.v[k] : undefined, s); return s; }
+  parent(){ return this.padre || new Snap(null); }
   val(){ return this.v === undefined ? null : this.v; } exists(){ return this.v != null; }
   hasChildren(ks){ return this.exists() && ks.every(k => this.v[k] != null); }
   isNumber(){ return typeof this.v === "number"; } isString(){ return typeof this.v === "string"; } isBoolean(){ return typeof this.v === "boolean"; }
 }
-const valuta = (e, x) => !!Function("root", "newData", "data", "auth", "now", "$g", "$f", "$t", "return (" + e + ");")(x.root, x.newData, x.data, x.auth, x.now, x.$g, x.$f, x.$t);
+const valuta = (e, x) => !!Function("root", "newData", "data", "auth", "now", "$g", "$f", "$t", "$data", "$id", "return (" + e + ");")(x.root, x.newData, x.data, x.auth, x.now, x.$g, x.$f, x.$t, x.$data, x.$id);
 const WRITE = regole.prenotazioni.$data.$id[".write"];
 const C = regole.config;
 function configValida(c){
@@ -47,7 +48,10 @@ function set(p, val){
 }
 const ora = v => JSON.parse(JSON.stringify(v, (k, x) => x && x[".sv"] === "timestamp" ? Date.now() : x));
 const rifiuti = [];
+/* chi è collegato nel Firebase finto: l'amministratore (accesso con email) o un ospite anonimo */
+let AUTH = {uid: "admin1", provider: "password"};
 function patch(body, uid){
+  uid = AUTH.uid;
   body = ora(body);
   const prima = JSON.parse(JSON.stringify(DB));
   const gruppi = {};
@@ -57,11 +61,25 @@ function patch(body, uid){
     if(p === "config" && !(prima.soci[uid] && prima.soci[uid].ruolo === "admin" && configValida(v))) return "config rifiutata";
     if(p.startsWith("slot/") && v !== null && get(p) !== null) return "casella già occupata " + p;
   }
+  /* stato dopo la scrittura (per le regole che guardano altri nodi con newData.parent()) */
+  const dopo = JSON.parse(JSON.stringify(prima));
+  const metti = (o, p, val) => { const ks = p.split("/").filter(Boolean); let n = o; ks.slice(0, -1).forEach(k => { if(n[k] == null || typeof n[k] !== "object") n[k] = {}; n = n[k]; }); if(val === null) delete n[ks[ks.length - 1]]; else n[ks[ks.length - 1]] = val; };
+  for(const [p, v] of Object.entries(body)) metti(dopo, p, v);
+  for(const p of Object.keys(body)){
+    const m = p.match(/^contatti\/([^/]+)\/([^/]+)$/);
+    if(m && body[p] !== null){
+      const r = regole.contatti.$data.$id, nd = new Snap(dopo).child(p);
+      if(!(valuta(r[".write"], {root: new Snap(prima), newData: nd, data: new Snap(get(p)), auth: AUTH, $data: m[1], $id: m[2]}) && valuta(r.tel[".validate"], {newData: nd.child("tel")})))
+        return "regole: telefono rifiutato " + p;
+    }
+  }
   for(const [k, campi] of Object.entries(gruppi)){
     const vecchio = get(k);
     let nuovo = "" in campi ? campi[""] : JSON.parse(JSON.stringify(vecchio || {}));
     for(const [c, v] of Object.entries(campi)) if(c){ if(v === null) delete nuovo[c]; else nuovo[c] = v; }
-    const ok = valuta(WRITE, {root: new Snap(prima), newData: new Snap(nuovo), data: new Snap(vecchio), auth: {uid, provider: "password"}, now: Date.now()});
+    metti(dopo, k, nuovo);
+    const [, $data, $id] = k.split("/");
+    const ok = valuta(WRITE, {root: new Snap(prima), newData: new Snap(dopo).child(k), data: new Snap(vecchio), auth: AUTH, now: Date.now(), $data, $id});
     if(!ok) return "regole: rifiutata " + k + " " + JSON.stringify(nuovo);
   }
   for(const [p, v] of Object.entries(body)) set(p, v);
@@ -91,8 +109,12 @@ function query(v, url){
       const ct = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json"}[path.extname(f)] || "application/octet-stream";
       return route.fulfill({status: 200, body: fs.readFileSync(f), headers: {"content-type": ct}});
     }
-    if(url.host === "identitytoolkit.googleapis.com")
+    if(url.host === "identitytoolkit.googleapis.com"){
+      const corpo = JSON.parse(req.postData() || "{}");
+      if(url.pathname.endsWith(":signUp") && !corpo.email){ AUTH = {uid: "anon1", provider: "anonymous"}; return route.fulfill({json: {localId: "anon1", idToken: "finto", refreshToken: "finto", expiresIn: "3600"}}); }
+      AUTH = {uid: "admin1", provider: "password"};
       return route.fulfill({json: {localId: "admin1", email: "regia@esempio.it", idToken: "finto", refreshToken: "finto", expiresIn: "3600"}});
+    }
     if(url.host.endsWith("firebasedatabase.app")){
       const p = url.pathname.replace(/\.json$/, "").replace(/^\//, "");
       if(req.method() === "PATCH"){
@@ -226,6 +248,69 @@ function query(v, url){
   await page.waitForTimeout(300);
   passo(await page.isVisible("#griglia .selezione") && /Pool 1 · 10:30/.test(await page.textContent("#sel-titolo")), "dal riquadro alla selezione: " + await page.textContent("#sel-titolo"));
   await page.click('[data-sel=annulla]');
+  // chi prenota: locale aperto, conferma subito; prenotazione del gestore per un cliente
+  await page.click("#tab-imp-btn");
+  await page.check('#form-impostazioni [name=modoLocale][value=aperto]');
+  await page.selectOption('#form-impostazioni [name=conferma]', "subito");
+  await page.click("#form-impostazioni [type=submit]");
+  await page.waitForTimeout(800);
+  passo(DB.config.modo === "aperto" && DB.config.conferma === "subito", "locale aperto, conferma subito (accettati dalle regole)");
+  passo((await page.textContent("#tab-soci-btn")).includes("Admin") && (await page.textContent("#tab-soci h2[data-p=Soci]")) === "Clienti", "parole per il locale: «Clienti»");
+  await page.click("nav button[data-tab=tab-oggi]");
+  await page.click(`#scegli-giorno button:nth-child(${sab + 1})`);
+  await page.click('#scegli-tavoli button[data-gruppo="birilli-0"]');
+  await page.click('#griglia .cella.libera[data-t="3"][data-m="600"]');
+  await page.click("#sel-avanti");
+  passo(await page.isVisible('#form-prenota [data-solo-admin]'), "l'amministratore vede «Per un cliente»");
+  await page.check('#form-prenota [name=modo][value=cliente]');
+  await page.fill("#form-prenota [name=nomeCliente]", "carlo bianchi");
+  await page.fill("#form-prenota [name=telCliente]", "333 1234567");
+  await foto("08d-per-cliente");
+  await page.click('#form-prenota [type=submit]');
+  await page.waitForTimeout(800);
+  const perConto = Object.entries(DB.prenotazioni["2026-12-19"]).find(([, x]) => x.perConto);
+  passo(!!perConto && perConto[1].titolareNome === "Carlo Bianchi" && DB.contatti["2026-12-19"][perConto[0]].tel === "333 1234567", "prenotazione dal banco per Carlo Bianchi, con telefono");
+  await page.click(`#griglia .pren[data-id="${perConto[0]}"]`);
+  await page.waitForTimeout(500);
+  passo(/Telefono: 333 1234567/.test(await page.textContent("#dettaglio")) && /dal banco/.test(await page.textContent("#dettaglio")), "il dettaglio mostra il telefono all'amministratore");
+  await page.click('[data-az=chiudi]');
+  // cliente senza registrazione
+  await page.click("#utente"); await page.click("[data-voce=esci]");
+  await page.waitForSelector("#accesso:not([hidden])");
+  passo((await page.textContent("#entra-ospite")) === "Prenota senza registrarti", "accesso: «Prenota senza registrarti»");
+  await foto("08e-accesso-aperto");
+  await page.click("#entra-ospite");
+  await page.waitForSelector("#app:not([hidden])");
+  await page.click(`#scegli-giorno button:nth-child(${sab + 1})`);
+  await page.click('#scegli-tavoli button[data-gruppo="birilli-0"]');
+  await page.click('#griglia .cella.libera[data-t="4"][data-m="630"]');
+  await page.click("#sel-avanti");
+  await page.fill("#form-prenota [name=nomeOspite]", "Luigi Verdi");
+  await page.check("#form-prenota [name=solo]");
+  await page.click('#form-prenota [type=submit]');
+  await page.waitForTimeout(400);
+  passo(/telefono/.test(await page.textContent("#toast")), "senza telefono: " + await page.textContent("#toast"));
+  await page.fill("#form-prenota [name=telOspite]", "+39 051 123456");
+  await foto("08f-ospite-telefono");
+  await page.click('#form-prenota [type=submit]');
+  await page.waitForTimeout(800);
+  const os = Object.entries(DB.prenotazioni["2026-12-19"]).find(([, x]) => x.titolareNome === "Luigi Verdi");
+  passo(!!os && os[1].stato === "confermata" && DB.contatti["2026-12-19"][os[0]].tel === "+39 051 123456", "cliente senza registrazione: confermata subito, telefono a parte");
+  // solo dal banco: il cliente vede, non prenota
+  DB.config.modo = "banco";
+  await page.reload(); await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(600);
+  await page.click(`#scegli-giorno button:nth-child(${sab + 1})`);
+  await page.click('#griglia .cella.libera');
+  passo(/banco/.test(await page.textContent("#toast")) && !(await page.isVisible("#barra-sel")), "solo dal banco: il cliente non può prenotare");
+  await foto("08g-solo-banco");
+  // si torna amministratore
+  DB.config.modo = "soci";
+  await page.click("#utente"); await page.click("[data-voce=accedi]");
+  await page.waitForSelector("#accesso:not([hidden])");
+  await page.fill("#form-accedi [name=email]", "regia@esempio.it");
+  await page.fill("#form-accedi [name=pw]", "finta");
+  await page.click("#form-accedi [type=submit]");
+  await page.waitForSelector("#app:not([hidden])");
   // desktop
   await page.setViewportSize({width: 1280, height: 860});
   await page.click("nav button[data-tab=tab-oggi]");

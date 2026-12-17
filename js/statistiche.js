@@ -6,7 +6,7 @@ const GIORNI_SETT = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
 const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
 const ST = {tipo: "mese", vista: "circolo", rif: null, righe: [], per: null};
 const IO = () => session && session.uid;
-const statMia = x => x.titolare === IO() || x.avversario === IO();
+const statMia = x => (x.titolare === IO() && !x.perConto) || x.avversario === IO();
 const fmt1 = n => n.toLocaleString("it-IT", {maximumFractionDigits: 1});
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 
@@ -56,10 +56,11 @@ async function carica(){
 
 const valida = x => ATTIVE.includes(x.stato);
 function tipoDi(x){
-  if(x.daOspite) return "Da ospite (app)";
+  if(x.perConto) return "Dal banco";
+  if(x.daOspite) return "Senza registrazione (app)";
   if(x.livello && x.avversario) return "Cerco avversario → trovato";
-  if(x.avversario) return "Con un socio";
-  if(x.ospite) return "Con un non socio";
+  if(x.avversario) return CFG.modo === "soci" ? "Con un socio" : "Con un cliente registrato";
+  if(x.ospite) return CFG.modo === "soci" ? "Con un non socio" : "Con un non registrato";
   if(x.avversarioNome) return "Avversario scritto a mano";
   return "Da solo";
 }
@@ -108,14 +109,14 @@ function disegna(){
   $("#tiles").innerHTML = (mie ? [
     ["Ore giocate", fmt1(ore), "nel periodo"],
     ["Partite", val.length, val.length ? `durata media ${testoDurata(Math.round(ore * 60 / val.length / 30) * 30) || "—"}` : "—"],
-    ["Avversari diversi", Object.keys(avversari).length, "soci e non soci"],
+    ["Avversari diversi", Object.keys(avversari).length, "registrati e non"],
     ["Da solo", val.filter(x => tipoDi(x) === "Da solo").length, "allenamenti"],
     ["Annullate", righe.filter(x => x.stato === "annullata").length, "non contate nelle ore"]
   ] : [
     ["Ore prenotate", fmt1(ore), `su ${fmt1(oreDisp)} disponibili`],
     ["Occupazione", pct(oreOcc, oreDisp) + "%", "dei biliardi nell'orario di apertura"],
     ["Prenotazioni", val.length, val.length ? `durata media ${testoDurata(Math.round(ore * 60 / val.length / 30) * 30) || "—"}` : "—"],
-    ["Giocatori diversi", giocatori.size, "soci e utenze ospite"],
+    ["Giocatori diversi", giocatori.size, "registrati e senza registrazione"],
     ["Annullate", annullate, "non contate nelle ore"]
   ]).map(([t, v, s]) => `<div class="tile"><div class="tile-titolo">${t}</div><div class="tile-valore">${v}</div><div class="meta">${s}</div></div>`).join("");
 
