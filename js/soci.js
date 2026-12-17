@@ -45,7 +45,7 @@ function disegnaSoci(){
   $("#conta-soci").hidden = !(attesa.length + daConf.length);
   $("#da-confermare").innerHTML = daConf.length ? daConf.map(p => `
     <li class="scheda">
-      <div class="grande"><b>${NomeGiorno(p.data)} ${fascia(p.min, durataDi(p))}</b> · Biliardo ${p.tavolo}</div>
+      <div class="grande"><b>${NomeGiorno(p.data)} ${fascia(p.min, durataDi(p))}</b> · ${esc(nomeTavolo(p.tavolo))}</div>
       <div><b>${esc(p.titolareNome)}</b> ${p.avversarioNome ? "con <b>" + esc(p.avversarioNome) + "</b>" : "da solo"}</div>
       <button class="btn" data-pren="${p.id}" data-data="${p.data}">Apri</button>
     </li>`).join("") : `<li class="vuoto">Nessuna prenotazione da confermare.</li>`;

@@ -29,6 +29,9 @@ const SALA = {
   conservaMesi: 24              /* proposta per «Togli i nomi»: prenotazioni con i nomi conservate 24 mesi (vedi informativa) */
 };
 const LIVELLI = ["principiante", "intermedio", "esperto"];
+/* specialità dei biliardi (Impostazioni → Biliardi); nella griglia una scheda per specialità, al massimo PER_PAGINA biliardi per pagina */
+const SPECIALITA = {birilli: "Birilli", pool: "Pool", boccette: "Boccette"};
+const PER_PAGINA = 6;
 const MAX_TAVOLI = 12, MAX_FASCE = 4, MAX_GIORNI_AVANTI = 14;
 
 /* configurazione proposta finché l'amministratore non salva la sua (nodo `config`):

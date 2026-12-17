@@ -148,10 +148,10 @@ function disegna(){
   const dispTav = p.giorni.reduce((s, d) => s + minutiAperti(d) / 60, 0);
   $("#titolo-biliardo").textContent = mie ? "Su quali biliardi" : "Per biliardo";
   $("#per-biliardo").innerHTML = barreOrizzontali(oreTav.map((v, i) => mie ? ({
-    nome: "Biliardo " + (i + 1), valore: v, testo: `${fmt1(v)} h · ${pct(v, ore)}%`,
-    tip: `Biliardo ${i + 1}: ${fmt1(v)} ore, ${pct(v, ore)}% delle tue ore`}) : ({
-    nome: "Biliardo " + (i + 1), valore: v, testo: `${fmt1(v)} h · ${pct(oreTavOcc[i], dispTav)}%`,
-    tip: `Biliardo ${i + 1}: ${fmt1(v)} ore prenotate, ${pct(oreTavOcc[i], dispTav)}% di occupazione`})));
+    nome: nomeTavolo(i + 1), valore: v, testo: `${fmt1(v)} h · ${pct(v, ore)}%`,
+    tip: `${nomeTavolo(i + 1)}: ${fmt1(v)} ore, ${pct(v, ore)}% delle tue ore`}) : ({
+    nome: nomeTavolo(i + 1), valore: v, testo: `${fmt1(v)} h · ${pct(oreTavOcc[i], dispTav)}%`,
+    tip: `${nomeTavolo(i + 1)}: ${fmt1(v)} ore prenotate, ${pct(oreTavOcc[i], dispTav)}% di occupazione`})));
 
   /* tipo di partita */
   const tipi = {};

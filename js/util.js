@@ -21,6 +21,7 @@ const S = {
   oggi: null, domani: null,
   giorni: [],               /* giorni mostrati: oggi e i successivi già prenotabili */
   giorno: null,             /* giorno mostrato nella griglia */
+  gruppo: null,             /* scheda della griglia (specialità e pagina di biliardi), es. "pool-0" */
   sel: null,                /* selezione in corso: {data, tavolo, min, durata, id?} */
   scadendo: new Set()
 };
@@ -105,11 +106,34 @@ function normalizzaConfig(c){
   if(typeof c.colore === "string") n.colore = c.colore;
   if(c.tavoli) n.tavoli = +c.tavoli;
   if(c.giorniAvanti) n.giorniAvanti = +c.giorniAvanti;
+  if(c.biliardi && typeof c.biliardi === "object") n.biliardi = c.biliardi;
   if(c.settimana){
     const sett = comeOggetto(c.settimana);
     n.settimana = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(g => [g, comeOggetto(sett[g])]));
   }
   return n;
+}
+/* biliardi: specialità e nome di ciascuno (nodo config/biliardi, chiavi t1…t12); senza indicazioni tutti a birilli, «Biliardo N» */
+function infoTavolo(t){
+  const b = (CFG.biliardi || {})["t" + t] || {};
+  return {sp: SPECIALITA[b.sp] ? b.sp : "birilli", nome: String(b.nome || "").trim()};
+}
+const nomeTavolo = t => infoTavolo(t).nome || "Biliardo " + t;
+const tuttiTavoli = () => Array.from({length: CFG.tavoli}, (_, i) => i + 1);
+const tavoliDi = sp => tuttiTavoli().filter(t => infoTavolo(t).sp === sp);
+const specialitaPresenti = () => Object.keys(SPECIALITA).filter(sp => tavoliDi(sp).length);
+/* gruppi della griglia: una scheda per specialità (se ce n'è più d'una), divisa in pagine da PER_PAGINA biliardi */
+function gruppiTavoli(){
+  const sps = specialitaPresenti(), g = [];
+  sps.forEach(sp => {
+    const ts = tavoliDi(sp);
+    for(let i = 0; i < ts.length; i += PER_PAGINA){
+      const pag = ts.slice(i, i + PER_PAGINA);
+      g.push({id: sp + "-" + i / PER_PAGINA, sp, tavoli: pag,
+        etichetta: (sps.length > 1 ? SPECIALITA[sp] : "Biliardi") + (ts.length > PER_PAGINA ? " " + (pag.length > 1 ? `${i + 1}–${i + pag.length}` : i + 1) : "")});
+    }
+  });
+  return g;
 }
 /* fasce di un giorno della settimana, in ordine di orario: [{id: "f0", da, al, fine, apTipo, apOra, apGiorni}] */
 const fasceSett = g => Object.entries(CFG.settimana[g] || {}).map(([id, f]) => ({id, ...f})).sort((a, b) => a.da - b.da);

@@ -32,7 +32,7 @@ fs.mkdirSync(OUT, {recursive: true});
   await page.waitForTimeout(800);
   passo((await page.textContent("#utente")) === "Marco Rossi", "prima visita: entra come Marco Rossi");
   passo((await page.textContent("#nome-circolo-testata")) === "Circolo Biliardo Aurora", "nome del circolo");
-  passo((await page.$$("#griglia .intest")).length === 7, "6 biliardi");
+  passo((await page.$$("#griglia .intest")).length === 5 && (await page.$$("#scegli-tavoli button")).length === 2, "4 biliardi a birilli + scheda Pool");
   passo(await page.isVisible(".demo-striscia"), "striscia demo");
   const npren = (await page.$$("#griglia .pren")).length;
   passo(npren > 5, `prenotazioni di oggi: ${npren}`);

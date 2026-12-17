@@ -8,7 +8,7 @@ function disegnaBacheca(){
   $("#conta-bacheca").hidden = !lista.length;
   $("#bacheca").innerHTML = lista.length ? lista.map(p => `
     <li class="scheda">
-      <div class="grande"><b>${NomeGiorno(p.data)} ${fascia(p.min, durataDi(p))}</b> · Biliardo ${p.tavolo}</div>
+      <div class="grande"><b>${NomeGiorno(p.data)} ${fascia(p.min, durataDi(p))}</b> · ${esc(nomeTavolo(p.tavolo))}</div>
       <div><b>${esc(p.titolareNome)}</b>${badgeNuovo(p.titolare)}</div>
       <div class="meta">livello ${esc(p.livello)}</div>
       ${p.nota ? `<div class="nota">«${esc(p.nota)}»</div>` : ""}

@@ -194,6 +194,14 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-17 (2)** — **Specialità e pagine** (punti 2 e 3 della lista per i locali pubblici): nodo facoltativo `config/biliardi`
+  (`t1`…`t12` → `{sp: birilli|pool|boccette, nome?}`), scritto dalla scheda Impostazioni; senza, tutti a birilli e «Biliardo N».
+  Griglia a schede (`#scegli-tavoli`): una per specialità se ce n'è più d'una, pagine da `PER_PAGINA` = 6 biliardi
+  (`gruppiTavoli()` in util.js, `S.gruppo`). Nomi dei biliardi ovunque con `nomeTavolo()`. **«Chi è libero alle…»** (punto 5):
+  finestra con l'ora e l'elenco dei biliardi liberi fino a quando, tocco = selezione già pronta (`liberiAlle()` in griglia.js).
+  **Regole del database cambiate** (solo `config/biliardi`): da pubblicare, altrimenti il salvataggio delle Impostazioni viene
+  rifiutato (le prenotazioni funzionano comunque). Demo: 4 biliardi a birilli e 2 da pool. `?v=2026121704`.
+
 - **2026-12-17** — **Demo** con il circolo inventato «Circolo Biliardo Aurora» (6 biliardi) in `demo/` (vedi «Demo»):
   `js/demo.js`, `strumenti/crea_demo.py`, `strumenti/prova_demo.js`; in `js/config.js` prefisso delle chiavi `pprenota_demo_`
   solo nella demo. Due correzioni trovate preparando la demo: **griglia con 5 o più biliardi sul telefono** (le colonne

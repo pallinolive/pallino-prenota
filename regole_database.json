@@ -47,6 +47,20 @@
           }
         }
       },
+      "biliardi": {
+        "$t": {
+          ".validate": "$t.matches(/^t([1-9]|1[0-2])$/) && newData.hasChildren(['sp'])",
+          "sp": {
+            ".validate": "newData.val() == 'birilli' || newData.val() == 'pool' || newData.val() == 'boccette'"
+          },
+          "nome": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "$altro": {
+            ".validate": false
+          }
+        }
+      },
       "$altro": {
         ".validate": false
       }

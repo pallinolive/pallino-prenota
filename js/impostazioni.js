@@ -77,11 +77,33 @@ function apriImpostazioni(){
   f.colore.value = BOZZA.colore;
   f.tavoli.value = BOZZA.tavoli;
   f.giorniAvanti.value = BOZZA.giorniAvanti;
+  BOZZA.biliardi = Object.fromEntries(Array.from({length: MAX_TAVOLI}, (_, i) => ["t" + (i + 1), infoTavolo(i + 1)]));
+  disegnaBiliardi();
   $("#imp-logo").src = LOGO || LOGO_PALLINO;
   $("#imp-logo-pallino").hidden = !LOGO;
   $("#imp-non-salvata").hidden = CFG_SALVATA;
   disegnaSettimana();
 }
+/* elenco dei biliardi con specialità e nome */
+function disegnaBiliardi(){
+  const n = Math.min(MAX_TAVOLI, Math.max(1, Math.round(+$("#form-impostazioni").tavoli.value) || 1));
+  $("#imp-biliardi").innerHTML = Array.from({length: n}, (_, i) => {
+    const b = BOZZA.biliardi["t" + (i + 1)];
+    return `<div class="riga biliardo-imp" data-t="${i + 1}"><b class="num">${i + 1}</b>
+      <select data-b="sp" aria-label="Specialità del biliardo ${i + 1}">${Object.entries(SPECIALITA).map(([k, v]) => `<option value="${k}" ${k === b.sp ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <input data-b="nome" maxlength="24" placeholder="Biliardo ${i + 1}" value="${esc(b.nome)}" aria-label="Nome del biliardo ${i + 1}"></div>`;
+  }).join("");
+}
+$("#imp-biliardi").addEventListener("input", e => {
+  const k = e.target.dataset.b;
+  if(k) BOZZA.biliardi["t" + e.target.closest("[data-t]").dataset.t][k] = e.target.value;
+});
+$("#imp-biliardi").addEventListener("change", e => {
+  const k = e.target.dataset.b;
+  if(k) BOZZA.biliardi["t" + e.target.closest("[data-t]").dataset.t][k] = e.target.value;
+});
+$("#form-impostazioni").tavoli.addEventListener("input", () => disegnaBiliardi());
+
 function disegnaSettimana(){
   $("#imp-settimana").innerHTML = [0, 1, 2, 3, 4, 5, 6].map(g => {
     const fs = Object.entries(BOZZA.settimana[g] || {}).sort((a, b) => a[1].da - b[1].da);
@@ -158,6 +180,16 @@ function configDaSalvare(){
   };
   if(!(c.tavoli >= 1 && c.tavoli <= MAX_TAVOLI)) throw `Il numero di biliardi va da 1 a ${MAX_TAVOLI}`;
   if(!(c.giorniAvanti >= 1 && c.giorniAvanti <= MAX_GIORNI_AVANTI)) throw `I giorni in anticipo vanno da 1 a ${MAX_GIORNI_AVANTI}`;
+  /* biliardi: specialità e nome (vuoto = «Biliardo N»); nomi uguali non ammessi */
+  c.biliardi = {};
+  const nomi = new Set();
+  for(let t = 1; t <= c.tavoli; t++){
+    const b = BOZZA.biliardi["t" + t] || {}, nome = String(b.nome || "").trim().replace(/\s+/g, " ").slice(0, 24);
+    const vis = (nome || "Biliardo " + t).toLowerCase();
+    if(nomi.has(vis)) throw `Due biliardi si chiamano «${nome || "Biliardo " + t}»: dai nomi diversi`;
+    nomi.add(vis);
+    c.biliardi["t" + t] = nome ? {sp: SPECIALITA[b.sp] ? b.sp : "birilli", nome} : {sp: SPECIALITA[b.sp] ? b.sp : "birilli"};
+  }
   [0, 1, 2, 3, 4, 5, 6].forEach(g => {
     const fs = Object.values(BOZZA.settimana[g] || {}).sort((a, b) => a.da - b.da), giorno = GIORNI_LUNGHI[g];
     fs.forEach((x, i) => {

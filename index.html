@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="Pallino Prenota">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Oswald:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/prenota.css?v=2026121703">
-<link rel="stylesheet" href="css/statistiche.css?v=2026121703">
+<link rel="stylesheet" href="css/prenota.css?v=2026121704">
+<link rel="stylesheet" href="css/statistiche.css?v=2026121704">
 </head>
 <body>
 <header class="testata">
@@ -113,6 +113,7 @@
       <p id="avviso-config" class="avviso chiuso" hidden></p>
       <div id="scegli-giorno" class="scegli-giorno"></div>
       <p class="avviso">Tocca uno spazio <b>verde</b>: si prenotano 2 ore, poi puoi allungare, accorciare o spostare.</p>
+      <button class="btn" type="button" id="apri-liberi">Chi è libero alle…</button>
       <p id="regole-giorno" class="meta"></p>
       <p id="chiuso" class="avviso chiuso" hidden></p>
       <p id="avviso-padrini" class="avviso padrini" hidden></p>
@@ -126,6 +127,8 @@
         <span class="lg da_confermare">Da confermare</span>
         <span class="lg mia">La tua</span>
       </div>
+      <!-- schede dei biliardi: una per specialità, pagine da 6 (nascoste se ce n'è una sola) -->
+      <div id="scegli-tavoli" class="scegli-giorno scegli-tavoli" hidden></div>
       <div id="griglia"></div>
     </section>
 
@@ -245,6 +248,9 @@
         <h2>Biliardi</h2>
         <div class="pannello">
           <label class="in-riga">Numero di biliardi <input name="tavoli" type="number" min="1" max="12" class="corto"></label>
+          <p class="meta">Per ogni biliardo la <b>specialità</b> (nella griglia ogni specialità ha la sua scheda, con al massimo 6 biliardi per pagina)
+            e, se vuoi, un <b>nome</b> (per esempio «Pool 1»; vuoto = «Biliardo» e il numero).</p>
+          <div id="imp-biliardi" class="imp-biliardi"></div>
         </div>
         <h2>Orari e prenotazioni</h2>
         <div class="pannello">
@@ -312,6 +318,14 @@
 </dialog>
 
 <!-- dettaglio prenotazione -->
+<!-- chi è libero a un'ora scelta, e fino a quando -->
+<dialog id="dlg-liberi">
+  <h3>Biliardi liberi</h3>
+  <label class="in-riga"><span id="liberi-giorno"></span> alle <select id="liberi-ora"></select></label>
+  <ul id="liberi-elenco" class="schede liberi"></ul>
+  <div class="riga"><button class="btn" type="button" id="liberi-chiudi">Chiudi</button></div>
+</dialog>
+
 <dialog id="dlg-dettaglio">
   <div id="dettaglio"></div>
   <div id="dettaglio-azioni" class="riga a-capo"></div>
@@ -326,15 +340,15 @@
 <div id="suggerimento" role="tooltip" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=2026121703"></script>
-<script src="js/util.js?v=2026121703"></script>
-<script src="js/dati.js?v=2026121703"></script>
-<script src="js/impostazioni.js?v=2026121703"></script>
-<script src="js/griglia.js?v=2026121703"></script>
-<script src="js/prenotazione.js?v=2026121703"></script>
-<script src="js/bacheca.js?v=2026121703"></script>
-<script src="js/soci.js?v=2026121703"></script>
-<script src="js/statistiche.js?v=2026121703"></script>
-<script src="js/avvio.js?v=2026121703"></script>
+<script src="js/config.js?v=2026121704"></script>
+<script src="js/util.js?v=2026121704"></script>
+<script src="js/dati.js?v=2026121704"></script>
+<script src="js/impostazioni.js?v=2026121704"></script>
+<script src="js/griglia.js?v=2026121704"></script>
+<script src="js/prenotazione.js?v=2026121704"></script>
+<script src="js/bacheca.js?v=2026121704"></script>
+<script src="js/soci.js?v=2026121704"></script>
+<script src="js/statistiche.js?v=2026121704"></script>
+<script src="js/avvio.js?v=2026121704"></script>
 </body>
 </html>

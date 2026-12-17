@@ -7,7 +7,11 @@ const STEP = () => SALA.passo;
 /* primo orario e chiusura del giorno (dalla prima fascia all'ultima): le righe della griglia */
 const PRIMO = data => Math.min(...fasceDi(data).map(f => f.da));
 const CHIUDE = data => Math.max(...fasceDi(data).map(f => f.fine));
-const TAVOLI = () => Array.from({length: CFG.tavoli}, (_, i) => i + 1);
+/* biliardi mostrati: quelli della scheda (specialità e pagina) scelta sopra la griglia */
+function gruppoAttuale(){ const g = gruppiTavoli(); return g.find(x => x.id === S.gruppo) || g[0] || {tavoli: []}; }
+const TAVOLI = () => gruppoAttuale().tavoli;
+/* passa alla scheda che contiene il biliardo t */
+function mostraTavolo(t){ const g = gruppiTavoli().find(x => x.tavoli.includes(t)); if(g) S.gruppo = g.id; }
 const scaduta = p => p.stato === "aperta" && p.scade && p.scade <= Date.now();
 /* si può prenotare adesso una partita che inizia alle "min" del giorno "data"? */
 /* anche un orario già passato di oggi (partita iniziata o giocata senza prenotare): la casella è evidenziata a parte */
@@ -45,6 +49,7 @@ function disegnaGriglia(){
   if(trascina){ daRidisegnare = true; return; }
   const data = S.giorno, lista = prenDi(data), ora = Date.now();
   disegnaGiorni();
+  disegnaGruppi();
   disegnaAvvisoConfig();
 
   /* avviso per i padrini: nuovi soci che cercano un avversario */
@@ -66,37 +71,39 @@ function disegnaGriglia(){
   const righe = [], primo = PRIMO(data);
   for(let m = primo; m < CHIUDE(data); m += STEP()) righe.push(m);
   /* minmax(0, 1fr): le colonne non si allargano oltre lo schermo per una parola lunga (con 5 o più biliardi sul telefono) */
-  g.style.gridTemplateColumns = `3.4rem repeat(${CFG.tavoli}, minmax(0, 1fr))`;
-  g.classList.toggle("molti", CFG.tavoli >= 5);
+  const tav = TAVOLI(), col = t => tav.indexOf(t) + 2;
+  g.style.gridTemplateColumns = `3.4rem repeat(${tav.length}, minmax(0, 1fr))`;
+  g.classList.toggle("molti", tav.length >= 5);
   g.style.gridTemplateRows = `auto repeat(${righe.length}, var(--riga))`;
   const riga = m => (m - primo) / STEP() + 2;
   /* mezz'ore in cui la sala è aperta (dentro una fascia, dall'inizio alla fine) */
   const aperta = m => fs.some(f => m >= f.da && m < f.fine);
 
-  let h = `<div class="intest"></div>` + TAVOLI().map(t => `<div class="intest">Biliardo ${t}</div>`).join("");
+  let h = `<div class="intest"></div>` + tav.map(t => `<div class="intest">${esc(nomeTavolo(t))}</div>`).join("");
   righe.forEach(m => {
     h += `<div class="ora" style="grid-row:${riga(m)}">${m % 60 === 0 ? hhmm(m) : ""}</div>`;
-    TAVOLI().forEach(t => {
+    tav.forEach(t => {
       if(occupato(lista, t, m, m + STEP())) return;
       const f = fasciaDi(data, m), ok = f && prenotabile(data, m), passato = msRoma(data, m) <= ora;
       h += ok
-        ? `<button class="cella libera${passato ? " passata" : ""}" style="grid-row:${riga(m)};grid-column:${t + 1}" data-t="${t}" data-m="${m}" aria-label="Biliardo ${t} alle ${hhmm(m)}${passato ? " (orario già passato)" : ""}"></button>`
-        : `<div class="cella ${!aperta(m) ? "chiusa" : passato || !f ? "no" : "presto"}" style="grid-row:${riga(m)};grid-column:${t + 1}"></div>`;
+        ? `<button class="cella libera${passato ? " passata" : ""}" style="grid-row:${riga(m)};grid-column:${col(t)}" data-t="${t}" data-m="${m}" aria-label="${esc(nomeTavolo(t))} alle ${hhmm(m)}${passato ? " (orario già passato)" : ""}"></button>`
+        : `<div class="cella ${!aperta(m) ? "chiusa" : passato || !f ? "no" : "presto"}" style="grid-row:${riga(m)};grid-column:${col(t)}"></div>`;
     });
   });
   lista.forEach(p => {
     if(S.sel && S.sel.id === p.id) return;   /* in modifica: la mostra la selezione */
+    if(!tav.includes(p.tavolo)) return;       /* biliardo di un'altra scheda */
     const mia = p.titolare === S.uid || p.avversario === S.uid, d = durataDi(p);
     let chi;
     if(p.stato === "occupato") chi = "Occupato";
     else if(p.stato === "aperta") chi = `<b>${esc(p.titolareNome)}</b><br>cerca avversario`;
     else chi = `<b>${esc(p.titolareNome)}</b><br>${esc(p.avversarioNome || "da solo")}${p.stato === "da_confermare" ? '<br><i>da confermare</i>' : ""}`;
     h += `<button class="pren ${p.stato}${mia ? " mia" : ""}" data-id="${p.id}"
-      style="grid-row:${riga(p.min)} / span ${d / STEP()};grid-column:${p.tavolo + 1}">
+      style="grid-row:${riga(p.min)} / span ${d / STEP()};grid-column:${col(p.tavolo)}">
       <span class="fascia">${fascia(p.min, d)}</span>${chi}</button>`;
   });
-  if(S.sel && S.sel.data === data){
-    h += `<div class="selezione${erroreSel(S.sel) ? " errata" : ""}" style="grid-row:${riga(S.sel.min)} / span ${S.sel.durata / STEP()};grid-column:${S.sel.tavolo + 1}">
+  if(S.sel && S.sel.data === data && tav.includes(S.sel.tavolo)){
+    h += `<div class="selezione${erroreSel(S.sel) ? " errata" : ""}" style="grid-row:${riga(S.sel.min)} / span ${S.sel.durata / STEP()};grid-column:${col(S.sel.tavolo)}">
       <span class="maniglia su" aria-hidden="true"></span><span class="sel-testo"></span><span class="maniglia giu" aria-hidden="true"></span></div>`;
   }
   g.innerHTML = h;
@@ -135,6 +142,74 @@ $("#scegli-giorno").addEventListener("click", e => {
   disegnaGriglia();
 });
 
+/* schede sopra la griglia: una per specialità (Birilli, Pool, Boccette) e pagine da PER_PAGINA biliardi */
+function disegnaGruppi(){
+  const box = $("#scegli-tavoli"), g = gruppiTavoli(), att = gruppoAttuale();
+  box.hidden = g.length <= 1;
+  const firma = g.map(x => x.id + x.etichetta).join() + "|" + att.id;
+  if(box.dataset.firma === firma) return;
+  box.dataset.firma = firma;
+  box.innerHTML = g.map(x => `<button type="button" data-gruppo="${x.id}" class="${x.id === att.id ? "attivo" : ""}">${esc(x.etichetta)}</button>`).join("");
+}
+$("#scegli-tavoli").addEventListener("click", e => {
+  const b = e.target.closest("button[data-gruppo]");
+  if(!b) return;
+  S.gruppo = b.dataset.gruppo;
+  disegnaGriglia();
+});
+
+/* ================= chi è libero alle… ================= */
+/* biliardi liberi alle "min" del giorno "data" e fino a quando (al più fino alla fine della fascia) */
+function liberiAlle(data, min){
+  const f = fasciaDi(data, min);
+  if(!f) return [];
+  const lista = prenDi(data);
+  return tuttiTavoli().filter(t => !occupato(lista, t, min, min + STEP())).map(t => {
+    let fine = min;
+    while(fine < f.fine && !occupato(lista, t, fine, fine + STEP())) fine += STEP();
+    return {t, fine};
+  });
+}
+function apriLiberi(){
+  const data = S.giorno, ora = adesso();
+  const inizi = fasceDi(data).flatMap(f => { const a = []; for(let m = f.da; m <= f.al; m += STEP()) a.push(m); return a; });
+  if(!inizi.length) return toast(`${NomeGiorno(data)} il circolo è chiuso`);
+  /* proposta: la prossima mezz'ora (oggi) o il primo orario prenotabile */
+  const prossima = data === S.oggi ? inizi.find(m => m >= ora.min) : inizi.find(m => prenotabile(data, m));
+  const scelto = prossima != null ? prossima : inizi[0];
+  $("#liberi-giorno").textContent = NomeGiorno(data);
+  $("#liberi-ora").innerHTML = inizi.map(m => `<option value="${m}" ${m === scelto ? "selected" : ""}>${hhmm(m)}</option>`).join("");
+  disegnaLiberi();
+  $("#dlg-liberi").showModal();
+}
+function disegnaLiberi(){
+  const data = S.giorno, min = +$("#liberi-ora").value, liberi = liberiAlle(data, min), f = fasciaDi(data, min);
+  const ok = f && prenotabile(data, min), piu = specialitaPresenti().length > 1;
+  let h = ok ? "" : `<li class="vuoto">A quest'ora non si prenota ancora: si prenota ${f ? testoApertura(f) : ""}.</li>`;
+  if(!liberi.length) h += `<li class="vuoto">Alle ${hhmm(min)} sono tutti occupati.</li>`;
+  specialitaPresenti().forEach(sp => {
+    const qui = liberi.filter(x => infoTavolo(x.t).sp === sp);
+    if(!qui.length) return;
+    if(piu) h += `<li class="liberi-sp">${SPECIALITA[sp]}</li>`;
+    h += qui.map(x => `<li><button class="btn libero-alle" type="button" data-t="${x.t}" ${ok ? "" : "disabled"}>
+      <b>${esc(nomeTavolo(x.t))}</b> <span>libero fino alle ${hhmm(x.fine)}${x.fine - min <= SALA.durataMax ? " · " + testoDurata(x.fine - min) : ""}</span></button></li>`).join("");
+  });
+  $("#liberi-elenco").innerHTML = h;
+}
+$("#apri-liberi").addEventListener("click", apriLiberi);
+$("#liberi-ora").addEventListener("change", disegnaLiberi);
+$("#liberi-chiudi").addEventListener("click", () => $("#dlg-liberi").close());
+$("#liberi-elenco").addEventListener("click", e => {
+  const b = e.target.closest("button[data-t]");
+  if(!b) return;
+  const t = +b.dataset.t;
+  $("#dlg-liberi").close();
+  mostraTavolo(t);
+  nuovaSelezione(t, +$("#liberi-ora").value);
+  const el = $("#griglia .selezione");
+  if(el) el.scrollIntoView({block: "center", behavior: "smooth"});
+});
+
 /* ================= selezione ================= */
 function erroreSel(s){
   const lista = prenDi(s.data), fs = fasceDi(s.data), f = fasciaDi(s.data, s.min);
@@ -166,7 +241,7 @@ function aggiornaSel(){
   document.body.classList.toggle("con-barra", !b.hidden);
   if(b.hidden) return;
   const s = S.sel, err = erroreSel(s);
-  $("#sel-titolo").textContent = `${s.id ? "Modifica · " : ""}Biliardo ${s.tavolo} · ${fascia(s.min, s.durata)}`;
+  $("#sel-titolo").textContent = `${s.id ? "Modifica · " : ""}${nomeTavolo(s.tavolo)} · ${fascia(s.min, s.durata)}`;
   $("#sel-durata").textContent = testoDurata(s.durata);
   $("#sel-errore").textContent = err;
   $("#sel-avanti").disabled = !!err;
@@ -174,7 +249,7 @@ function aggiornaSel(){
   const el = $("#griglia .selezione");
   if(el){
     el.style.gridRow = `${(s.min - PRIMO(s.data)) / STEP() + 2} / span ${s.durata / STEP()}`;
-    el.style.gridColumn = String(s.tavolo + 1);
+    el.style.gridColumn = String(TAVOLI().indexOf(s.tavolo) + 2);
     el.classList.toggle("errata", !!err);
     el.querySelector(".sel-testo").textContent = fascia(s.min, s.durata);
   }
@@ -202,7 +277,7 @@ function rigaDa(y){
 }
 function colonnaDa(x){
   const c = trascina.colonne.findIndex(b => x >= b.left && x < b.right);
-  return c < 0 ? null : c + 1;
+  return c < 0 ? null : TAVOLI()[c];
 }
 $("#griglia").addEventListener("pointerdown", e => {
   const el = e.target.closest(".selezione");

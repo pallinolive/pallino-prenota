@@ -25,7 +25,7 @@ function uidDaNome(nome){
 function apriPrenota(){
   const s = S.sel, f = $("#form-prenota");
   f.reset();
-  $("#prenota-titolo").textContent = `Biliardo ${s.tavolo} · ${nomeGiorno(s.data)} ${fascia(s.min, s.durata)}`;
+  $("#prenota-titolo").textContent = `${nomeTavolo(s.tavolo)} · ${nomeGiorno(s.data)} ${fascia(s.min, s.durata)}`;
   $("#prenota-soci").hidden = S.ospite;
   $("#prenota-ospite").hidden = !S.ospite;
   if(!S.ospite){
@@ -106,6 +106,7 @@ $("#form-prenota").addEventListener("submit", async e => {
 function iniziaModifica(data, id){
   const p = prenotazione(data, id);
   S.giorno = data;
+  mostraTavolo(p.tavolo);
   S.sel = {data, tavolo: p.tavolo, min: p.min, durata: durataDi(p), id};
   disegnaGriglia();
   const el = $("#griglia .selezione");
@@ -142,7 +143,7 @@ function apriDettaglio(data, id){
   const p = prenotazione(data, id);
   if(!p) return;
   const mio = p.titolare === S.uid, d = durataDi(p), iniziata = p.inizio <= Date.now();
-  let h = `<h3>Biliardo ${p.tavolo} · ${nomeGiorno(data)} ${fascia(p.min, d)}</h3><p><b>${esc(p.titolareNome)}</b>${S.ospite ? "" : badgeNuovo(p.titolare)}`;
+  let h = `<h3>${esc(nomeTavolo(p.tavolo))} · ${nomeGiorno(data)} ${fascia(p.min, d)}</h3><p><b>${esc(p.titolareNome)}</b>${S.ospite ? "" : badgeNuovo(p.titolare)}`;
   if(p.stato === "aperta"){
     h += ` cerca un avversario.</p><p class="meta">Livello ${esc(p.livello)}<br>
       Se nessuno si aggiunge, alle ${hhmm((p.min - SALA.scadenzaOre * 60 + 1440) % 1440)} il biliardo si libera.</p>`;

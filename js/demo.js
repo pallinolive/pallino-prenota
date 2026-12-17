@@ -10,7 +10,7 @@
 window.DEMO = true;
 
 (() => {
-  const PREF = "pprenota_demo_", DBKEY = PREF + "db", VERSIONE = 1;
+  const PREF = "pprenota_demo_", DBKEY = PREF + "db", VERSIONE = 2;
   const URL_DB = "firebasedatabase.app";      /* qualunque database Firebase: risponde sempre quello finto */
   const NOMI_GIORNI = 440;                 /* giorni di storia per le statistiche */
   const IO_DEFAULT = "marco-rossi";
@@ -20,6 +20,7 @@ window.DEMO = true;
   const sera = {da: ora(14, 30), al: ora(22, 30), fine: 1440, apTipo: "sempre"};
   const CONFIG = {
     nome: "Circolo Biliardo Aurora", colore: "#f2c14e", tavoli: 6, giorniAvanti: 7,
+    biliardi: {t1: {sp: "birilli"}, t2: {sp: "birilli"}, t3: {sp: "birilli"}, t4: {sp: "birilli"}, t5: {sp: "pool", nome: "Pool 1"}, t6: {sp: "pool", nome: "Pool 2"}},
     settimana: {
       0: {f0: {...sera, da: ora(15)}},                                                       /* lunedì: solo pomeriggio e sera */
       1: {f0: {da: ora(9), al: ora(12, 30), fine: ora(14), apTipo: "ora", apOra: ora(21), apGiorni: 1}, f1: {...sera}},
@@ -176,7 +177,7 @@ window.DEMO = true;
           const giorno = db.prenotazioni[data] = db.prenotazioni[data] || {};
           /* a quell'ora Marco Rossi (l'utente della prima visita) dev'essere libero, così può rispondere «Gioco io» */
           if(Object.values(giorno).some(p => (p.titolare === IO_DEFAULT || p.avversario === IO_DEFAULT) && p.min < m + 120 && m < p.min + p.durata)) continue;
-          const tav = [3, 4, 2, 5, 1, 6].find(t => !Object.values(giorno).some(p => p.tavolo === t && p.min < m + 120 && m < p.min + p.durata && ["aperta", "confermata", "da_confermare"].includes(p.stato)));
+          const tav = [3, 4, 2, 1].find(t => !Object.values(giorno).some(p => p.tavolo === t && p.min < m + 120 && m < p.min + p.durata && ["aperta", "confermata", "da_confermare"].includes(p.stato)));
           if(!tav) continue;
           const s = SOCI.find(x => x[0] === uid);
           giorno["aperta-" + uid] = {tavolo: tav, min: m, durata: 120, inizio, fine: inizio + 7200000, apertura: apertura(data, m, f), g: sett(data), f: f.id,
@@ -396,7 +397,7 @@ window.DEMO = true;
     if(!video){
       const s = document.createElement("div");
       s.className = "demo-striscia";
-      s.innerHTML = `<b>DEMO</b><span class="demo-testo"><span class="lungo">Circolo inventato con 6 biliardi: prova pure, i dati restano solo su questo dispositivo.</span><span class="corto">Circolo inventato</span></span>
+      s.innerHTML = `<b>DEMO</b><span class="demo-testo"><span class="lungo">Circolo inventato con 4 biliardi a birilli e 2 da pool: prova pure, i dati restano solo su questo dispositivo.</span><span class="corto">Circolo inventato</span></span>
         <button type="button">Cambia utente</button>`;
       s.querySelector("button").addEventListener("click", () => dlg.showModal());
       document.body.insertBefore(s, document.body.firstChild);

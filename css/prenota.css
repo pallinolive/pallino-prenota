@@ -200,3 +200,15 @@ input.colore{width:4em;height:2.4em;padding:2px}
 .barra-salva .btn.grande{width:auto;flex:1}
 .testata .titoli{min-width:0}
 .circolo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* schede dei biliardi (specialità e pagine) e «Chi è libero alle…» */
+.scegli-tavoli{margin:10px 0 8px}
+.scegli-tavoli button{min-width:4.5em;text-transform:none}
+#apri-liberi{margin:2px 0 8px}
+.liberi{margin:12px 0}
+.liberi .liberi-sp{font-family:var(--fh);font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);font-size:16px;margin-top:4px}
+.libero-alle{width:100%;display:grid;gap:2px;text-align:left}
+.libero-alle span{font-weight:500;color:var(--mute);font-size:17px}
+.libero-alle:disabled{opacity:.55}
+.biliardo-imp{display:grid;grid-template-columns:1.6em minmax(6.5em,1fr) minmax(0,1.4fr);gap:8px;align-items:center}
+.biliardo-imp .num{text-align:center;color:var(--mute)}

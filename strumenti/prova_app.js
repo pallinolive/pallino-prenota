@@ -18,7 +18,7 @@ class Snap{
   hasChildren(ks){ return this.exists() && ks.every(k => this.v[k] != null); }
   isNumber(){ return typeof this.v === "number"; } isString(){ return typeof this.v === "string"; } isBoolean(){ return typeof this.v === "boolean"; }
 }
-const valuta = (e, x) => !!Function("root", "newData", "data", "auth", "now", "$g", "$f", "return (" + e + ");")(x.root, x.newData, x.data, x.auth, x.now, x.$g, x.$f);
+const valuta = (e, x) => !!Function("root", "newData", "data", "auth", "now", "$g", "$f", "$t", "return (" + e + ");")(x.root, x.newData, x.data, x.auth, x.now, x.$g, x.$f, x.$t);
 const WRITE = regole.prenotazioni.$data.$id[".write"];
 const C = regole.config;
 function configValida(c){
@@ -29,6 +29,8 @@ function configValida(c){
     if(k === "settimana") for(const [g, fsx] of Object.entries(v)){ ok = ok && valuta(r.$g[".validate"], {newData: new Snap(fsx), $g: g});
       for(const [fid, fx] of Object.entries(fsx)){ ok = ok && valuta(r.$g.$f[".validate"], {newData: new Snap(fx), $f: fid});
         for(const [kk, vv] of Object.entries(fx)) ok = ok && !!r.$g.$f[kk] && valuta(r.$g.$f[kk][".validate"], {newData: new Snap(vv)}); } }
+    else if(k === "biliardi") for(const [t, b] of Object.entries(v)){ ok = ok && valuta(r.$t[".validate"], {newData: new Snap(b), $t: t});
+        for(const [kk, vv] of Object.entries(b)) ok = ok && !!r.$t[kk] && valuta(r.$t[kk][".validate"], {newData: new Snap(vv)}); }
     else ok = ok && valuta(r[".validate"], {newData: new Snap(v)});
   }
   return ok;
@@ -191,6 +193,39 @@ function query(v, url){
   await page.waitForTimeout(800);
   passo(typeof DB.logo === "string" && DB.logo.startsWith("data:image/") && DB.logo.length < 300000, `logo salvato (${DB.logo ? Math.round(DB.logo.length / 1024) : 0} kB)`);
   passo((await page.locator(".testata .logo-circolo").getAttribute("src")).startsWith("data:image/"), "logo del circolo in testata");
+  // specialità e pagine: 9 biliardi, i primi 7 a birilli (due pagine), 8 e 9 da pool con un nome
+  await page.click("#tab-imp-btn");
+  await page.fill("#form-impostazioni [name=tavoli]", "9");
+  await page.dispatchEvent("#form-impostazioni [name=tavoli]", "input");
+  for(const t of [8, 9]){
+    await page.selectOption(`.biliardo-imp[data-t="${t}"] [data-b=sp]`, "pool");
+    await page.fill(`.biliardo-imp[data-t="${t}"] [data-b=nome]`, "Pool " + (t - 7));
+  }
+  await foto("08a-impostazioni-biliardi");
+  await page.click("#form-impostazioni [type=submit]");
+  await page.waitForTimeout(800);
+  passo(DB.config.tavoli === 9 && DB.config.biliardi.t8.sp === "pool" && DB.config.biliardi.t9.nome === "Pool 2" && !DB.config.biliardi.t1.nome,
+    "biliardi salvati con specialità e nome (accettati dalle regole)");
+  await page.click("nav button[data-tab=tab-oggi]");
+  await page.click(`#scegli-giorno button:nth-child(${sab + 1})`);
+  const schede = await page.$$eval("#scegli-tavoli button", bs => bs.map(b => b.textContent.trim()));
+  passo(schede.join("|") === "Birilli 1–6|Birilli 7|Pool", "schede: " + schede.join(" | "));
+  passo((await page.$$("#griglia .intest")).length === 7, "prima pagina: 6 biliardi");
+  await page.click('#scegli-tavoli button[data-gruppo="pool-0"]');
+  const intest = await page.$$eval("#griglia .intest", xs => xs.map(x => x.textContent).filter(Boolean));
+  passo(intest.join("|") === "Pool 1|Pool 2", "scheda Pool: " + intest.join(", "));
+  await foto("08b-scheda-pool");
+  // chi è libero alle 10:30 di sabato (Biliardo 2 è occupato dalle 10:30 alle 12:30 dalla prenotazione di prima)
+  await page.click("#apri-liberi");
+  await page.selectOption("#liberi-ora", "630");
+  const liberi = await page.$$eval("#liberi-elenco button", bs => bs.map(b => b.textContent.replace(/\s+/g, " ").trim()));
+  passo(liberi.length === 8 && !liberi.some(x => x.startsWith("Biliardo 2 ")), `liberi alle 10:30: ${liberi.length} (${liberi[0]})`);
+  passo(/Pool 1 libero fino alle 24:00/.test(liberi.join("|")), "con il nome e fino a quando");
+  await foto("08c-liberi");
+  await page.click('#liberi-elenco button[data-t="8"]');
+  await page.waitForTimeout(300);
+  passo(await page.isVisible("#griglia .selezione") && /Pool 1 · 10:30/.test(await page.textContent("#sel-titolo")), "dal riquadro alla selezione: " + await page.textContent("#sel-titolo"));
+  await page.click('[data-sel=annulla]');
   // desktop
   await page.setViewportSize({width: 1280, height: 860});
   await page.click("nav button[data-tab=tab-oggi]");
