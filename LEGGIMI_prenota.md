@@ -205,7 +205,7 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
   anche i telefoni. Statistiche: tipi «Dal banco» e «Senza registrazione (app)». Manuale e informativa aggiornati.
   **Regole del database cambiate** (prenotazioni, soci, config, nuovo nodo contatti): da pubblicare. Con le regole vecchie l'app
   continua a funzionare come circolo con soci, ma il salvataggio delle Impostazioni viene rifiutato.
-  Demo: locale aperto, con la scelta del tipo di locale. `?v=2026121706`.
+  Demo: locale aperto, con la scelta del tipo di locale. `?v=2026121707`.
 
 - **2026-12-17 (2)** — **Specialità e pagine** (punti 2 e 3 della lista per i locali pubblici): nodo facoltativo `config/biliardi`
   (`t1`…`t12` → `{sp: birilli|pool|boccette, nome?}`), scritto dalla scheda Impostazioni; senza, tutti a birilli e «Biliardo N».

@@ -11,7 +11,7 @@
 window.DEMO = true;
 
 (() => {
-  const PREF = "pprenota_demo_", DBKEY = PREF + "db", VERSIONE = 3;
+  const PREF = "pprenota_demo_", DBKEY = PREF + "db", VERSIONE = 4;
   const URL_DB = "firebasedatabase.app";      /* qualunque database Firebase: risponde sempre quello finto */
   const NOMI_GIORNI = 440;                 /* giorni di storia per le statistiche */
   const IO_DEFAULT = "marco-rossi";
@@ -118,10 +118,10 @@ window.DEMO = true;
         let m = f.da + Math.floor(r() * 3) * 30;
         while(m <= f.al){
           /* più gente la sera e nel fine settimana; meno sui biliardi in fondo e nei giorni lontani */
-          let p = m >= ora(18) ? .78 : m >= ora(14) ? .5 : .32;
+          let p = m >= ora(18) ? .7 : m >= ora(14) ? .46 : .3;
           if(weekend) p += .12;
           if(t >= 5) p -= .12;
-          if(futura) p *= Math.max(.18, 1 - giorniAvanti * .2);
+          if(futura) p *= Math.max(.18, .9 - giorniAvanti * .2);
           const durate = [60, 90, 120, 120, 120, 120, 150, 180];
           let dur = durate[Math.floor(r() * durate.length)];
           dur = Math.min(dur, f.fine - m);

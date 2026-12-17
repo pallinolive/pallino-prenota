@@ -207,7 +207,7 @@ $("#dettaglio-azioni").addEventListener("click", async e => {
     if(az === "gioco"){
       if(giocaGia(prenDi(data), S.uid, p.min, p.min + durataDi(p))) return toast("Hai già una partita in quell'orario");
       await dbWrite({[k + "stato"]: "confermata", [k + "avversario"]: S.uid, [k + "avversarioNome"]: S.io.nome});
-      toast(`Fatto! Giochi con ${p.titolareNome} ${nomeGiorno(data)} alle ${hhmm(p.min)}, biliardo ${p.tavolo}`);
+      toast(`Fatto! Giochi con ${p.titolareNome} ${nomeGiorno(data)} alle ${hhmm(p.min)}, ${nomeTavolo(p.tavolo)}`);
     }
     if(az === "conferma"){ await dbWrite({[k + "stato"]: "confermata"}); toast("Prenotazione confermata"); }
     if(az === "solo"){
