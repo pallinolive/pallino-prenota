@@ -99,7 +99,7 @@ function disegnaGriglia(){
     let chi;
     if(p.stato === "occupato") chi = "Occupato";
     else if(p.stato === "aperta") chi = `<b>${esc(p.titolareNome)}</b><br>cerca avversario`;
-    else chi = `<b>${esc(p.titolareNome)}</b><br>${esc(p.avversarioNome || "da solo")}${p.stato === "da_confermare" ? '<br><i>da confermare</i>' : ""}`;
+    else chi = `<b>${esc(p.titolareNome)}</b><br>${esc(p.avversarioNome || "da solo")}${p.stato === "da_confermare" ? '<br><i>da confermare</i>' : ""}${p.richiestaAnnullo ? '<br><i>annullo chiesto</i>' : ""}`;
     h += `<button class="pren ${p.stato}${mia ? " mia" : ""}" data-id="${p.id}"
       style="grid-row:${riga(p.min)} / span ${d / STEP()};grid-column:${col(p.tavolo)}">
       <span class="fascia">${fascia(p.min, d)}</span>${chi}</button>`;

@@ -68,6 +68,8 @@ $("#form-prenota").addEventListener("submit", async e => {
       if(avv.length < 2) return toast("Scrivi il nome dell'avversario, oppure spunta «Gioco da solo»");
       p.avversarioNome = avv.slice(0, 60);
     }
+    const doppio = chiGiocaGia(lista, [p.titolareNome, p.avversarioNome], s.min, s.min + s.durata);
+    if(doppio) return toast(`${doppio} ha già una partita in quell'orario`);
   }else{
     const modo = f.modo.value;
     if(modo !== "cliente" && giocaGia(lista, S.uid, s.min, s.min + s.durata)) return toast("Hai già una partita in quell'orario");
@@ -82,6 +84,8 @@ $("#form-prenota").addEventListener("submit", async e => {
         tel = telefonoValido(f.telCliente.value);
         if(!tel) return toast("Il telefono può contenere solo cifre, spazi e +");
       }
+      const doppio = chiGiocaGia(lista, [p.titolareNome, p.avversarioNome], s.min, s.min + s.durata);
+      if(doppio) return toast(`${doppio} ha già una partita in quell'orario`);
     }
     if(modo === "persona"){
       const nome = nomeProprio(f.avversario.value);
@@ -90,7 +94,10 @@ $("#form-prenota").addEventListener("submit", async e => {
       if(uid){
         if(giocaGia(lista, uid, s.min, s.min + s.durata)) return toast(`${nomeDi(uid)} ha già una partita in quell'orario`);
         p.avversario = uid; p.avversarioNome = nomeDi(uid);
-      }else p.avversarioNome = nome.slice(0, 60);
+      }else{
+        p.avversarioNome = nome.slice(0, 60);
+        if(chiGiocaGia(lista, [p.avversarioNome], s.min, s.min + s.durata)) return toast(`${p.avversarioNome} ha già una partita in quell'orario`);
+      }
       if(f.nonSocio.checked) p.ospite = true;
     }
     if(modo === "cerca"){
@@ -138,7 +145,12 @@ function iniziaModifica(data, id){
 async function salvaModifica(){
   const s = S.sel, p = prenotazione(s.data, s.id), err = erroreSel(s);
   if(err) return toast(err);
-  if(!S.ospite && giocaGia(prenDi(s.data), S.uid, s.min, s.min + s.durata, s.id)) return toast("Hai già un'altra partita in quell'orario");
+  if(!annulloLibero(p)) return toast(`Ora per spostare la prenotazione serve il ${P().direttivo}`);
+  const lista = prenDi(s.data);
+  if(!S.ospite && !p.perConto && giocaGia(lista, S.uid, s.min, s.min + s.durata, s.id)) return toast("Hai già un'altra partita in quell'orario");
+  if(p.avversario && giocaGia(lista, p.avversario, s.min, s.min + s.durata, s.id)) return toast(`${p.avversarioNome} ha già un'altra partita in quell'orario`);
+  const doppio = chiGiocaGia(lista, [S.ospite || p.perConto ? p.titolareNome : "", p.avversario ? "" : p.avversarioNome], s.min, s.min + s.durata, s.id);
+  if(doppio) return toast(`${doppio} ha già un'altra partita in quell'orario`);
   const nuovo = orari(s), base = percorso(s.data, s.id) + "/", w = {};
   Object.entries(nuovo).forEach(([k, v]) => w[base + k] = v);
   if(p.stato === "aperta"){
@@ -176,13 +188,18 @@ function apriDettaglio(data, id){
     if(p.stato === "da_confermare") h += `<p class="meta">Prenotazione senza registrazione: <b>da confermare</b> dal ${P().direttivo}.</p>`;
     if(isAdmin()) h += `<p class="meta" id="dettaglio-tel"></p>`;
   }
+  const libero = annulloLibero(p);
+  if(p.richiestaAnnullo) h += `<p class="avviso">${mio ? "Hai chiesto" : "È stato chiesto"} di <b>annullarla</b>: deve confermare il ${P().direttivo}.</p>`;
+  else if(mio && !libero && !iniziata) h += `<p class="meta">Si annulla o si sposta da soli ${testoRegoleAnnullo()}: ora serve il ${P().direttivo}.</p>`;
   let a = "";
   if(p.stato === "aperta" && !mio && !S.ospite) a += `<button class="btn primario" data-az="gioco">Gioco io</button>`;
   if(p.stato === "da_confermare" && isAdmin()) a += `<button class="btn primario" data-az="conferma">Conferma</button>`;
   if(p.stato === "aperta" && mio) a += `<button class="btn" data-az="solo">Gioco da solo</button>`;
-  if(mio && !iniziata) a += `<button class="btn" data-az="modifica">Sposta o cambia durata</button>`;
-  if(mio) a += `<button class="btn pericolo" data-az="annulla">Annulla la prenotazione</button>`;
-  else if(isAdmin()) a += `<button class="btn pericolo" data-az="annulla">Annulla (amministratore)</button>`;
+  if(mio && !iniziata && libero) a += `<button class="btn" data-az="modifica">Sposta o cambia durata</button>`;
+  if(mio && libero) a += `<button class="btn pericolo" data-az="annulla">Annulla la prenotazione</button>`;
+  else if(mio && !isAdmin() && !iniziata && !p.richiestaAnnullo) a += `<button class="btn pericolo" data-az="chiedi">Chiedi di annullarla</button>`;
+  if(isAdmin() && (!mio || !libero)) a += `<button class="btn pericolo" data-az="annulla">Annulla (amministratore)</button>`;
+  if(isAdmin() && p.richiestaAnnullo) a += `<button class="btn" data-az="rifiuta">Rifiuta la richiesta</button>`;
   a += `<button class="btn" data-az="chiudi">Chiudi</button>`;
   $("#dettaglio").innerHTML = h;
   $("#dettaglio-azioni").innerHTML = a;
@@ -215,6 +232,14 @@ $("#dettaglio-azioni").addEventListener("click", async e => {
       toast("Confermato: il biliardo è tuo");
     }
     if(az === "modifica"){ $("#dlg-dettaglio").close(); return iniziaModifica(data, id); }
+    if(az === "chiedi"){
+      $("#dlg-dettaglio").close();
+      if(!(await chiedi(`Ora per annullare serve il ${P().direttivo}. Vuoi chiedergli di annullarla? Finché non risponde il biliardo resta tuo.`, "Sì, chiedi", "No"))) return;
+      await dbWrite({[k + "richiestaAnnullo"]: ORA_SERVER});
+      if(S.ospite) await caricaMie();
+      return toast(`Richiesta inviata al ${P().direttivo}`);
+    }
+    if(az === "rifiuta"){ await dbWrite({[k + "richiestaAnnullo"]: null}); toast("Richiesta rifiutata: la prenotazione resta"); }
     if(az === "annulla"){
       $("#dlg-dettaglio").close();
       if(!(await chiedi("Vuoi annullare la prenotazione e liberare il biliardo?", "Sì, annulla", "No"))) return;

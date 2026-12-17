@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#070d18">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Oswald:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/prenota.css?v=2026121707">
+<link rel="stylesheet" href="css/prenota.css?v=2026121710">
 <style>
   html{scroll-behavior:smooth}
   .manuale li{margin:.35em 0;line-height:1.35}
@@ -235,6 +235,10 @@
   <li><b>Padrino</b>: il socio vede un avviso quando un nuovo socio cerca un avversario.</li>
   <li><b>Sospendi</b> impedisce al socio di prenotare; <b>Riattiva</b> lo riabilita.</li>
   <li>Un amministratore può annullare qualsiasi prenotazione (per esempio per una gara): tocca la prenotazione → <b>«Annulla (amministratore)»</b>.</li>
+  <li>Se il circolo ha messo delle <b>regole per annullare</b>, una prenotazione si annulla o si sposta da soli solo entro un certo tempo
+    dalla prenotazione oppure fino a un certo tempo prima dell'inizio. Dopo compare <b>«Chiedi di annullarla»</b>: il biliardo resta occupato
+    finché il direttivo (o il gestore) non annulla o rifiuta. Le richieste sono nella scheda <b>Admin</b>, in alto.</li>
+  <li>Un giocatore non può essere su due biliardi alla stessa ora: l'app lo controlla anche per i nomi scritti a mano.</li>
   <li><b>Prenotare per un cliente</b> (al banco o al telefono): tocca lo spazio verde, Avanti, scegli <b>«Per un cliente»</b> e scrivi il nome
     (telefono e avversario sono facoltativi). Toccando la prenotazione l'amministratore vede anche il telefono.</li>
   <li><b>Conservazione dei dati</b> (in fondo alla scheda Admin): «Togli i nomi dalle prenotazioni vecchie» lascia le prenotazioni per le statistiche
@@ -258,7 +262,9 @@
         Nell'app «soci» diventa «clienti» e «direttivo» diventa «gestore»;</li>
       <li><b>Solo dal banco</b>: i clienti vedono cosa è libero, prenotano solo gli amministratori («Per un cliente»).</li>
     </ul>
-    Sotto scegli se le prenotazioni di chi non è registrato <b>valgono subito</b> o <b>le conferma il gestore</b>.</li>
+    Sotto scegli se le prenotazioni di chi non è registrato <b>valgono subito</b> o <b>le conferma il gestore</b>, e se mettere le
+    <b>regole per annullare e spostare</b>: da soli entro tanti minuti dalla prenotazione <i>oppure</i> fino a tanti minuti prima dell'inizio
+    (basta una delle due); fuori da questi tempi si può solo chiedere al gestore.</li>
   <li><b>Numero di biliardi</b>: da 1 a 12. Se lo riduci, le prenotazioni già fatte sui biliardi tolti restano ma non si vedono più: annullale prima.</li>
   <li><b>Specialità e nome di ogni biliardo</b>: Birilli, Pool o Boccette, e se vuoi un nome (per esempio «Pool 1»; vuoto = «Biliardo» e il numero).
     Nella griglia ogni specialità ha la sua scheda, con al massimo 6 biliardi per pagina. Due biliardi non possono avere lo stesso nome.</li>
@@ -278,6 +284,8 @@
 
 <h2 id="novita"><span class="n">12</span>Novità</h2>
 <ul>
+  <li><b>17 dicembre 2026</b> — <b>Regole per annullare e spostare</b>, con le richieste di annullamento al gestore;
+    un giocatore non può prenotare due biliardi alla stessa ora.</li>
   <li><b>17 dicembre 2026</b> — <b>Chi prenota</b> si sceglie nelle Impostazioni: circolo con soci, locale aperto (nome e telefono, iscrizione
     libera) o solo dal banco; le prenotazioni di chi non è registrato possono valere subito. Gli amministratori prenotano
     <b>per un cliente</b>.</li>
@@ -287,7 +295,7 @@
 </ul>
 <a class="su" href="#inizio">↑ Indice</a>
 </main>
-<script src="js/config.js?v=2026121707"></script>
-<script src="js/pagine.js?v=2026121707"></script>
+<script src="js/config.js?v=2026121710"></script>
+<script src="js/pagine.js?v=2026121710"></script>
 </body>
 </html>

@@ -127,6 +127,33 @@ tel("telefono su una prenotazione altrui (no)", ANON, "anon2", "333 1234567", fa
 tel("telefono con lettere (no)", ANON, "anon1", "chiamami", false);
 tel("telefono scritto dal gestore", ADM, "admin1", "051 123456", true);
 
+// annullare e spostare: libero entro X minuti dalla prenotazione oppure fino a Y minuti prima; fuori tempo si chiede al gestore
+{
+  const PW = regole.prenotazioni.$data.$id[".write"];
+  const base = prenota("2026-12-15", 900, 60, 1, {creata: ms("2026-12-15", 540)});      /* fatta alle 9:00 per le 15:00 */
+  const caso = (n, now, nuovo, atteso, opz = {}) => {
+    const radice = {...db, config: {...db.config, ...(opz.cfg || {})}};
+    const vecchio = {...base, ...(opz.vecchio || {})};
+    const ok = !!valuta(PW, {root: new Snap(radice), newData: new Snap({prenotazioni: {"2026-12-15": {p1: nuovo}}}).child("prenotazioni/2026-12-15/p1"),
+      data: new Snap(vecchio), auth: opz.auth || {uid: UID, provider: "password"}, now, $data: "2026-12-15", $id: "p1"});
+    console.log((ok === atteso ? "OK   " : "ERR  ") + n + " → " + (ok ? "accettata" : "rifiutata")); tutto = tutto && ok === atteso;
+  };
+  const regola = {annulla: {entro: 15, prima: 120}}, annullata = {...base, stato: "annullata"};
+  caso("annullo senza regole, a 30 minuti dall'inizio", ms("2026-12-15", 870), annullata, true);
+  caso("annullo con regole, 3 ore prima", ms("2026-12-15", 720), annullata, true, {cfg: regola});
+  caso("annullo con regole, 10 minuti dopo averla fatta", ms("2026-12-15", 550), annullata, true, {cfg: regola});
+  caso("annullo con regole, 1 ora prima (no)", ms("2026-12-15", 840), annullata, false, {cfg: regola});
+  caso("spostare con regole, 1 ora prima (no)", ms("2026-12-15", 840), {...base, tavolo: 2}, false, {cfg: regola});
+  caso("spostare con regole, 3 ore prima", ms("2026-12-15", 720), {...base, tavolo: 2}, true, {cfg: regola});
+  caso("chiedere di annullare, 1 ora prima", ms("2026-12-15", 840), {...base, richiestaAnnullo: ms("2026-12-15", 840)}, true, {cfg: regola});
+  caso("chiedere di annullare la prenotazione di un altro (no)", ms("2026-12-15", 840), {...base, richiestaAnnullo: ms("2026-12-15", 840)}, false, {cfg: regola, vecchio: {titolare: "altro1"}});
+  caso("chiedere e intanto cambiare l'avversario (no)", ms("2026-12-15", 840), {...base, richiestaAnnullo: ms("2026-12-15", 840), avversarioNome: "Pinco"}, false, {cfg: regola});
+  caso("il gestore annulla, 1 ora prima", ms("2026-12-15", 840), {...annullata, richiestaAnnullo: 1}, true, {cfg: regola, auth: {uid: "admin1", provider: "password"}, vecchio: {richiestaAnnullo: 1}});
+  caso("il gestore rifiuta la richiesta", ms("2026-12-15", 840), base, true, {cfg: regola, auth: {uid: "admin1", provider: "password"}, vecchio: {richiestaAnnullo: 1}});
+  caso("«Cerco avversario» si ritira sempre", ms("2026-12-15", 840), {...base, stato: "annullata", scade: base.inizio - 10800000}, true,
+    {cfg: regola, vecchio: {stato: "aperta", scade: base.inizio - 10800000}});
+}
+
 // regole della configurazione
 const C = regole.config;
 const vcfg = c => {
@@ -140,6 +167,9 @@ const vcfg = c => {
     }else if(k === "biliardi"){
       for(const [t, b] of Object.entries(v)){ ok = ok && valuta(r.$t[".validate"], {newData: new Snap(b), $t: t});
         for(const [kk, vv] of Object.entries(b)) ok = ok && valuta((r.$t[kk] || r.$t.$altro)[".validate"] + "", {newData: new Snap(vv)}); }
+    }else if(k === "annulla"){
+      ok = ok && valuta(r[".validate"], {newData: new Snap(v)});
+      for(const [kk, vv] of Object.entries(v)) ok = ok && valuta((r[kk] || r.$altro)[".validate"] + "", {newData: new Snap(vv)});
     }else ok = ok && (r[".validate"] === false ? false : valuta(r[".validate"], {newData: new Snap(v)}));
   }
   return !!ok;
@@ -154,6 +184,9 @@ t2("fascia con fine prima dell'ultimo inizio", {...cfg, settimana: {0: {f0: {da:
 t2("ora non a mezz'ora", {...cfg, settimana: {0: {f0: {da: 610, al: 900, fine: 1440, apTipo: "mezzanotte"}}}}, false);
 t2("campo sconosciuto", {...cfg, extra: 1}, false);
 t2("locale aperto, conferma subito", {...cfg, modo: "aperto", conferma: "subito"}, true);
+t2("regole per annullare", {...cfg, annulla: {entro: 15, prima: 120}}, true);
+t2("regole per annullare incomplete", {...cfg, annulla: {prima: 120}}, false);
+t2("regole per annullare fuori misura", {...cfg, annulla: {entro: 15, prima: 20000}}, false);
 t2("modo sconosciuto", {...cfg, modo: "tutti"}, false);
 t2("biliardi con specialità e nome", {...cfg, biliardi: {t1: {sp: "birilli"}, t2: {sp: "pool", nome: "Pool 1"}}}, true);
 t2("specialità sconosciuta", {...cfg, biliardi: {t1: {sp: "carambola"}}}, false);

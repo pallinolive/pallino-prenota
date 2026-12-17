@@ -100,6 +100,10 @@ function apriImpostazioni(){
   f.giorniAvanti.value = BOZZA.giorniAvanti;
   f.modoLocale.value = BOZZA.modo;
   f.conferma.value = BOZZA.conferma;
+  f.annullaRegole.checked = !!BOZZA.annulla;
+  f.annullaEntro.value = BOZZA.annulla ? BOZZA.annulla.entro : 15;
+  f.annullaPrima.value = BOZZA.annulla ? BOZZA.annulla.prima : 120;
+  $("#imp-regole-annullo").hidden = !f.annullaRegole.checked;
   BOZZA.biliardi = Object.fromEntries(Array.from({length: MAX_TAVOLI}, (_, i) => ["t" + (i + 1), infoTavolo(i + 1)]));
   disegnaBiliardi();
   $("#imp-logo").src = LOGO || LOGO_PALLINO;
@@ -126,6 +130,7 @@ $("#imp-biliardi").addEventListener("change", e => {
   if(k) BOZZA.biliardi["t" + e.target.closest("[data-t]").dataset.t][k] = e.target.value;
 });
 $("#form-impostazioni").tavoli.addEventListener("input", () => disegnaBiliardi());
+$("#form-impostazioni").annullaRegole.addEventListener("change", e => { $("#imp-regole-annullo").hidden = !e.target.checked; });
 
 function disegnaSettimana(){
   $("#imp-settimana").innerHTML = [0, 1, 2, 3, 4, 5, 6].map(g => {
@@ -201,10 +206,13 @@ function configDaSalvare(){
     giorniAvanti: Math.round(+f.giorniAvanti.value),
     modo: f.modoLocale.value || "soci",
     conferma: f.conferma.value || "gestore",
+    ...(f.annullaRegole.checked ? {annulla: {entro: Math.round(+f.annullaEntro.value), prima: Math.round(+f.annullaPrima.value)}} : {}),
     settimana: {}
   };
   if(!(c.tavoli >= 1 && c.tavoli <= MAX_TAVOLI)) throw `Il numero di biliardi va da 1 a ${MAX_TAVOLI}`;
   if(!(c.giorniAvanti >= 1 && c.giorniAvanti <= MAX_GIORNI_AVANTI)) throw `I giorni in anticipo vanno da 1 a ${MAX_GIORNI_AVANTI}`;
+  if(c.annulla && !(c.annulla.entro >= 0 && c.annulla.entro <= 1440)) throw "I minuti dalla prenotazione vanno da 0 a 1440";
+  if(c.annulla && !(c.annulla.prima >= 0 && c.annulla.prima <= 10080)) throw "I minuti prima dell'inizio vanno da 0 a 10080 (una settimana)";
   /* biliardi: specialità e nome (vuoto = «Biliardo N»); nomi uguali non ammessi */
   c.biliardi = {};
   const nomi = new Set();

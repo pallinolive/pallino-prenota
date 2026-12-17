@@ -109,6 +109,7 @@ function normalizzaConfig(c){
   if(c.biliardi && typeof c.biliardi === "object") n.biliardi = c.biliardi;
   if(["soci", "aperto", "banco"].includes(c.modo)) n.modo = c.modo;
   if(["subito", "gestore"].includes(c.conferma)) n.conferma = c.conferma;
+  if(c.annulla && typeof c.annulla === "object" && c.annulla.entro >= 0 && c.annulla.prima >= 0) n.annulla = {entro: +c.annulla.entro, prima: +c.annulla.prima};
   if(c.settimana){
     const sett = comeOggetto(c.settimana);
     n.settimana = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(g => [g, comeOggetto(sett[g])]));
@@ -124,6 +125,35 @@ function infoTavolo(t){
 const P = () => CFG.modo === "soci"
   ? {socio: "socio", soci: "soci", Soci: "Soci", direttivo: "direttivo", nuovo: "nuovo socio", nuovi: "nuovi soci"}
   : {socio: "cliente", soci: "clienti", Soci: "Clienti", direttivo: "gestore", nuovo: "nuovo cliente", nuovi: "nuovi clienti"};
+/* regole per annullare e modificare (Impostazioni → Chi prenota): si fa da soli entro «entro» minuti dalla prenotazione
+   oppure fino a «prima» minuti dall'inizio; fuori da questi tempi si chiede al gestore. Le richieste «Cerco avversario» sono libere. */
+function annulloLibero(p){
+  const r = CFG.annulla, ora = Date.now();
+  if(!r || p.stato === "aperta") return true;
+  return (p.creata > 0 && ora - p.creata <= r.entro * 60000) || p.inizio - ora >= r.prima * 60000;
+}
+function testoRegoleAnnullo(){
+  const r = CFG.annulla;
+  if(!r) return "";
+  const parti = [];
+  if(r.entro) parti.push(`entro ${testoDurata(r.entro)} dalla prenotazione`);
+  parti.push(r.prima ? `fino a ${testoDurata(r.prima)} prima dell'inizio` : "fino all'inizio");
+  return parti.join(" oppure ");
+}
+/* lo stesso giocatore (per nome) ha già una partita in quell'orario? Serve per i nomi scritti a mano e per gli ospiti */
+function giocaGiaNome(lista, nomi, da, a, escludi){
+  const cerca = nomi.filter(Boolean).map(n => n.toLowerCase());
+  return lista.find(p => p.id !== escludi && p.min < a && da < p.min + durataDi(p) &&
+    [p.titolareNome, p.avversarioNome].some(n => n && cerca.includes(n.toLowerCase())));
+}
+/* per gli ospiti: anche le proprie prenotazioni del giorno ricordate sul dispositivo (l'occupazione può arrivare in ritardo) */
+function conMie(lista, data){
+  if(!S.ospite) return lista;
+  const da = msRoma(data, 0), a = msRoma(data, 1440), ci = new Set(lista.map(p => p.id));
+  return lista.concat(Object.entries(S.mie || {}).filter(([id, p]) => !ci.has(id) && p.inizio >= da && p.inizio < a).map(([id, p]) => ({id, ...p})));
+}
+const chiGiocaGia = (lista, nomi, da, a, escludi) => { const p = giocaGiaNome(conMie(lista, S.sel ? S.sel.data : S.giorno), nomi, da, a, escludi); if(!p) return null;
+  const l = nomi.filter(Boolean).map(n => n.toLowerCase()); return [p.titolareNome, p.avversarioNome].find(n => n && l.includes(n.toLowerCase())); };
 /* chi può prenotare adesso: con «solo dal banco» soltanto gli amministratori */
 const puoPrenotare = () => CFG.modo !== "banco" || isAdmin();
 const nomeTavolo = t => infoTavolo(t).nome || "Biliardo " + t;

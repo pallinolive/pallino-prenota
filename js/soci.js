@@ -46,8 +46,19 @@ function disegnaSoci(){
   const attesa = tutti.filter(s => s.stato === "attesa");
   const daConf = S.giorni.flatMap(d => prenDi(d).map(p => ({...p, data: d}))).filter(p => p.stato === "da_confermare")
     .sort((a, b) => (a.data + hhmm(a.min)).localeCompare(b.data + hhmm(b.min)));
-  $("#conta-soci").textContent = (attesa.length + daConf.length) || "";
-  $("#conta-soci").hidden = !(attesa.length + daConf.length);
+  const richieste = S.giorni.flatMap(d => prenDi(d).map(p => ({...p, data: d}))).filter(p => p.richiestaAnnullo)
+    .sort((a, b) => (a.data + hhmm(a.min)).localeCompare(b.data + hhmm(b.min)));
+  const quante = attesa.length + daConf.length + richieste.length;
+  $("#conta-soci").textContent = quante || "";
+  $("#conta-soci").hidden = !quante;
+  $("#titolo-richieste").hidden = $("#richieste-annullo").hidden = !CFG.annulla && !richieste.length;
+  $("#richieste-annullo").innerHTML = richieste.length ? richieste.map(p => `
+    <li class="scheda">
+      <div class="grande"><b>${NomeGiorno(p.data)} ${fascia(p.min, durataDi(p))}</b> · ${esc(nomeTavolo(p.tavolo))}</div>
+      <div><b>${esc(p.titolareNome)}</b> ${p.avversarioNome ? "con <b>" + esc(p.avversarioNome) + "</b>" : "da solo"}</div>
+      <div class="meta">${(q => `Chiesto il ${q.d}/${q.m} alle ${hhmm(q.h * 60 + q.min)}`)(partiRoma(p.richiestaAnnullo))}</div>
+      <button class="btn" data-pren="${p.id}" data-data="${p.data}">Apri</button>
+    </li>`).join("") : `<li class="vuoto">Nessuna richiesta.</li>`;
   $("#da-confermare").innerHTML = daConf.length ? daConf.map(p => `
     <li class="scheda">
       <div class="grande"><b>${NomeGiorno(p.data)} ${fascia(p.min, durataDi(p))}</b> · ${esc(nomeTavolo(p.tavolo))}</div>

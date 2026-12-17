@@ -11,7 +11,7 @@
 window.DEMO = true;
 
 (() => {
-  const PREF = "pprenota_demo_", DBKEY = PREF + "db", VERSIONE = 4;
+  const PREF = "pprenota_demo_", DBKEY = PREF + "db", VERSIONE = 5;
   const URL_DB = "firebasedatabase.app";      /* qualunque database Firebase: risponde sempre quello finto */
   const NOMI_GIORNI = 440;                 /* giorni di storia per le statistiche */
   const IO_DEFAULT = "marco-rossi";
@@ -20,7 +20,7 @@ window.DEMO = true;
   const ora = (h, m = 0) => h * 60 + m;
   const sera = {da: ora(14, 30), al: ora(22, 30), fine: 1440, apTipo: "sempre"};
   const CONFIG = {
-    nome: "Circolo Biliardo Aurora", colore: "#f2c14e", tavoli: 6, giorniAvanti: 7, modo: "aperto", conferma: "subito",
+    nome: "Circolo Biliardo Aurora", colore: "#f2c14e", tavoli: 6, giorniAvanti: 7, modo: "aperto", conferma: "subito", annulla: {entro: 15, prima: 120},
     biliardi: {t1: {sp: "birilli"}, t2: {sp: "birilli"}, t3: {sp: "birilli"}, t4: {sp: "birilli"}, t5: {sp: "pool", nome: "Pool 1"}, t6: {sp: "pool", nome: "Pool 2"}},
     settimana: {
       0: {f0: {...sera, da: ora(15)}},                                                       /* lunedì: solo pomeriggio e sera */
@@ -221,6 +221,9 @@ window.DEMO = true;
     richiesteAperte(db, r);
     /* locale aperto: chi non si iscrive da solo non resta in attesa; telefoni di chi ha prenotato senza registrarsi */
     if(CONFIG.modo !== "soci") Object.values(db.soci).forEach(s => { if(s.stato === "attesa") s.stato = "attivo"; });
+    /* una richiesta di annullamento da far vedere all'amministratore */
+    const domani = Object.entries(db.prenotazioni[piu(oggi, 1)] || {}).find(([, p]) => p.stato === "confermata" && !p.daOspite && p.titolare !== IO_DEFAULT);
+    if(domani) domani[1].richiestaAnnullo = Date.now() - 5400000;
     db.contatti = {};
     Object.entries(db.prenotazioni).forEach(([d, ps]) => Object.entries(ps).forEach(([id, p]) => {
       if(p.daOspite) (db.contatti[d] = db.contatti[d] || {})[id] = {tel: "3" + (30 + Math.floor(r() * 60)) + " " + String(1000000 + Math.floor(r() * 8999999)).slice(0, 7)};

@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="Pallino Prenota">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Oswald:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/prenota.css?v=2026121707">
-<link rel="stylesheet" href="css/statistiche.css?v=2026121707">
+<link rel="stylesheet" href="css/prenota.css?v=2026121710">
+<link rel="stylesheet" href="css/statistiche.css?v=2026121710">
 </head>
 <body>
 <header class="testata">
@@ -213,6 +213,8 @@
     </section>
 
     <section id="tab-soci" class="tab" hidden>
+      <h2 id="titolo-richieste">Richieste di annullamento</h2>
+      <ul id="richieste-annullo" class="schede"></ul>
       <h2>Prenotazioni da confermare</h2>
       <ul id="da-confermare" class="schede"></ul>
       <h2>Nuovi <span data-p="soci">soci</span> da approvare</h2>
@@ -257,6 +259,12 @@
             prenota il gestore (anche al telefono).</span></label>
           <label class="in-riga">Le prenotazioni di chi non è registrato <select name="conferma">
             <option value="gestore">le conferma il gestore</option><option value="subito">valgono subito</option></select></label>
+          <label class="spunta"><input type="checkbox" name="annullaRegole"> <span><b>Regole per annullare e spostare</b>: fuori da questi tempi
+            si può solo chiedere al <span data-p="direttivo">direttivo</span>, che conferma o rifiuta</span></label>
+          <div id="imp-regole-annullo" class="colonna">
+            <label class="in-riga">da soli entro <input name="annullaEntro" type="number" min="0" max="1440" class="corto"> minuti dalla prenotazione</label>
+            <label class="in-riga">oppure fino a <input name="annullaPrima" type="number" min="0" max="10080" class="corto"> minuti prima dell'inizio</label>
+          </div>
         </div>
         <h2>Biliardi</h2>
         <div class="pannello">
@@ -360,15 +368,15 @@
 <div id="suggerimento" role="tooltip" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=2026121707"></script>
-<script src="js/util.js?v=2026121707"></script>
-<script src="js/dati.js?v=2026121707"></script>
-<script src="js/impostazioni.js?v=2026121707"></script>
-<script src="js/griglia.js?v=2026121707"></script>
-<script src="js/prenotazione.js?v=2026121707"></script>
-<script src="js/bacheca.js?v=2026121707"></script>
-<script src="js/soci.js?v=2026121707"></script>
-<script src="js/statistiche.js?v=2026121707"></script>
-<script src="js/avvio.js?v=2026121707"></script>
+<script src="js/config.js?v=2026121710"></script>
+<script src="js/util.js?v=2026121710"></script>
+<script src="js/dati.js?v=2026121710"></script>
+<script src="js/impostazioni.js?v=2026121710"></script>
+<script src="js/griglia.js?v=2026121710"></script>
+<script src="js/prenotazione.js?v=2026121710"></script>
+<script src="js/bacheca.js?v=2026121710"></script>
+<script src="js/soci.js?v=2026121710"></script>
+<script src="js/statistiche.js?v=2026121710"></script>
+<script src="js/avvio.js?v=2026121710"></script>
 </body>
 </html>

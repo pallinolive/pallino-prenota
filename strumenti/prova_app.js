@@ -32,6 +32,8 @@ function configValida(c){
         for(const [kk, vv] of Object.entries(fx)) ok = ok && !!r.$g.$f[kk] && valuta(r.$g.$f[kk][".validate"], {newData: new Snap(vv)}); } }
     else if(k === "biliardi") for(const [t, b] of Object.entries(v)){ ok = ok && valuta(r.$t[".validate"], {newData: new Snap(b), $t: t});
         for(const [kk, vv] of Object.entries(b)) ok = ok && !!r.$t[kk] && valuta(r.$t[kk][".validate"], {newData: new Snap(vv)}); }
+    else if(k === "annulla"){ ok = ok && valuta(r[".validate"], {newData: new Snap(v)});
+        for(const [kk, vv] of Object.entries(v)) ok = ok && !!r[kk] && valuta(r[kk][".validate"], {newData: new Snap(vv)}); }
     else ok = ok && valuta(r[".validate"], {newData: new Snap(v)});
   }
   return ok;
@@ -296,6 +298,33 @@ function query(v, url){
   await page.waitForTimeout(800);
   const os = Object.entries(DB.prenotazioni["2026-12-19"]).find(([, x]) => x.titolareNome === "Luigi Verdi");
   passo(!!os && os[1].stato === "confermata" && DB.contatti["2026-12-19"][os[0]].tel === "+39 051 123456", "cliente senza registrazione: confermata subito, telefono a parte");
+  // un giocatore non può essere su due biliardi alla stessa ora (anche scritto a mano)
+  await page.click('#griglia .cella.libera[data-t="5"][data-m="630"]');
+  await page.click("#sel-avanti");
+  await page.fill("#form-prenota [name=nomeOspite]", "luigi verdi");
+  await page.fill("#form-prenota [name=telOspite]", "+39 051 123456");
+  await page.check("#form-prenota [name=solo]");
+  await page.click('#form-prenota [type=submit]');
+  await page.waitForTimeout(400);
+  passo(/Luigi Verdi ha già una partita/.test(await page.textContent("#toast")), "stesso giocatore su due biliardi: " + await page.textContent("#toast"));
+  await page.click("#prenota-annulla");
+  await page.waitForTimeout(200);
+  if(await page.isVisible("#barra-sel")) await page.click('[data-sel=annulla]');
+  // regole per annullare: fuori tempo si chiede al gestore
+  DB.config.annulla = {entro: 15, prima: 10080};
+  DB.prenotazioni["2026-12-19"][os[0]].creata = Date.now() - 3600000;
+  await page.reload(); await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(600);
+  await page.click(`#scegli-giorno button:nth-child(${sab + 1})`);
+  await page.click('#scegli-tavoli button[data-gruppo="birilli-0"]');
+  await page.click(`#griglia .pren[data-id="${os[0]}"]`);
+  await page.waitForTimeout(300);
+  const az = await page.$$eval("#dettaglio-azioni button", bs => bs.map(b => b.dataset.az));
+  passo(az.includes("chiedi") && !az.includes("annulla") && !az.includes("modifica"), "fuori tempo: solo «Chiedi di annullarla» (" + az.join(", ") + ")");
+  await foto("08h-chiedi-annullo");
+  await page.click("[data-az=chiedi]");
+  await page.click("#chiedi-si");
+  await page.waitForTimeout(700);
+  passo(DB.prenotazioni["2026-12-19"][os[0]].richiestaAnnullo > 0 && DB.prenotazioni["2026-12-19"][os[0]].stato === "confermata", "richiesta di annullamento inviata, il biliardo resta occupato");
   // solo dal banco: il cliente vede, non prenota
   DB.config.modo = "banco";
   await page.reload(); await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(600);
@@ -311,6 +340,14 @@ function query(v, url){
   await page.fill("#form-accedi [name=pw]", "finta");
   await page.click("#form-accedi [type=submit]");
   await page.waitForSelector("#app:not([hidden])");
+  await page.click("#tab-soci-btn"); await page.waitForTimeout(500);
+  passo((await page.$$("#richieste-annullo li.scheda")).length === 1, "l'amministratore vede la richiesta di annullamento");
+  await page.click("#richieste-annullo [data-pren]"); await page.waitForTimeout(300);
+  await foto("08i-richiesta-admin");
+  await page.click("[data-az=annulla]"); await page.click("#chiedi-si"); await page.waitForTimeout(700);
+  passo(DB.prenotazioni["2026-12-19"][os[0]].stato === "annullata", "il gestore annulla: biliardo libero");
+  delete DB.config.annulla;
+  await page.click("nav button[data-tab=tab-oggi]");
   // desktop
   await page.setViewportSize({width: 1280, height: 860});
   await page.click("nav button[data-tab=tab-oggi]");

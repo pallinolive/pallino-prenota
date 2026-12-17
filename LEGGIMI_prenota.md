@@ -66,12 +66,12 @@ stesso browser), la scheda passa a rileggere le prenotazioni ogni 15 secondi (`a
 
 | Nodo | Contenuto |
 |---|---|
-| `config` | configurazione del circolo, **leggibile da tutti** (serve già nella pagina di accesso), scritta solo da un admin: `nome` (facoltativo), `colore` (#rrggbb), `tavoli` (1–12), `giorniAvanti` (1–14, per «sempre»), `settimana/<g>/<f>`, `modo` (soci, aperto, banco), `conferma` (gestore, subito), `biliardi/t<N>` (`sp` = birilli, pool, boccette; `nome` facoltativo, al massimo 24 caratteri) |
+| `config` | configurazione del circolo, **leggibile da tutti** (serve già nella pagina di accesso), scritta solo da un admin: `nome` (facoltativo), `colore` (#rrggbb), `tavoli` (1–12), `giorniAvanti` (1–14, per «sempre»), `settimana/<g>/<f>`, `modo` (soci, aperto, banco), `conferma` (gestore, subito), `annulla` (`entro`, `prima` in minuti), `biliardi/t<N>` (`sp` = birilli, pool, boccette; `nome` facoltativo, al massimo 24 caratteri) |
 | `config/settimana/<g>/<f>` | `g` = giorno della settimana, **0 = lunedì … 6 = domenica** (un giorno senza fasce è chiuso); `f` = `f0`…`f3`. Campi: `da`, `al` (primo e ultimo inizio), `fine` (si deve finire entro), in minuti dalla mezzanotte a passi di 30; `apTipo` = `sempre` (dalla mezzanotte di `giorniAvanti` giorni prima), `mezzanotte` (dalle 0 del giorno stesso), `ora` (dalle `apOra` di `apGiorni` giorni prima) |
 | `logo` | logo del circolo come testo `data:image/…` (al massimo ~300 kB, ridotto a 256 px nel browser); leggibile da tutti, scritto solo da un admin. Senza: `img/pallino-prenota.svg` |
 | `soci/<uid>` | `nome`, `livello` (principiante, intermedio, esperto), `stato` (attesa, attivo, sospeso), `ruolo` (socio, admin), `nuovoFinoAl` (AAAA-MM-GG, badge "nuovo socio"), `padrino` (vero/falso), `creato` |
 | `privati/<uid>` | `email` (la vedono solo il socio e gli amministratori) |
-| `prenotazioni/<AAAA-MM-GG>/<id>` | `tavolo`, `min` (minuti dalla mezzanotte), `durata` (minuti), `inizio`/`fine`/`apertura` (ms), `titolare`, `titolareNome`, `avversario` (uid, se socio), `avversarioNome` (anche scritto a mano), `ospite` (vero se l'avversario non è socio), `g` e `f` (giorno della settimana e fascia, dal 13/12/2026: le regole li usano per controllare orari e apertura), `daOspite` (vero se prenotata da un'utenza ospite), `perConto` (vero se l'ha fatta un amministratore per un cliente: il nome del cliente è in `titolareNome`), `stato` (aperta, confermata, da_confermare, annullata, scaduta), `livello`, `nota`, `scade` (ms), `partita`, `creata` |
+| `prenotazioni/<AAAA-MM-GG>/<id>` | `tavolo`, `min` (minuti dalla mezzanotte), `durata` (minuti), `inizio`/`fine`/`apertura` (ms), `titolare`, `titolareNome`, `avversario` (uid, se socio), `avversarioNome` (anche scritto a mano), `ospite` (vero se l'avversario non è socio), `g` e `f` (giorno della settimana e fascia, dal 13/12/2026: le regole li usano per controllare orari e apertura), `daOspite` (vero se prenotata da un'utenza ospite), `perConto` (vero se l'ha fatta un amministratore per un cliente: il nome del cliente è in `titolareNome`), `richiestaAnnullo` (ora della richiesta di annullamento fuori tempo), `stato` (aperta, confermata, da_confermare, annullata, scaduta), `livello`, `nota`, `scade` (ms), `partita`, `creata` |
 | `contatti/<AAAA-MM-GG>/<id>` | `tel`: telefono di chi ha prenotato senza registrarsi (obbligatorio nei locali aperti) o dato al banco; lo scrive solo chi ha fatto la prenotazione (o un amministratore), lo leggono solo gli amministratori |
 | `slot/<AAAA-MM-GG>/<tavolo>/<HHMM>` | id della prenotazione che occupa quella mezz'ora: le regole permettono di scriverlo solo se è vuoto, così due prenotazioni non possono sovrapporsi |
 
@@ -195,6 +195,17 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 - Niente notifiche: i soci vedono le novità aprendo l'app.
 
 ## Storia delle versioni
+
+- **2026-12-17 (4)** — **Regole per annullare e spostare**: `config/annulla = {entro, prima}` (minuti; 0–1440 e 0–10080).
+  Il titolare annulla o sposta da solo se `now - creata <= entro` **oppure** `inizio - now >= prima` (le richieste «Cerco avversario»
+  sono sempre libere); altrimenti «Chiedi di annullarla» scrive `richiestaAnnullo` (ora del server) e il biliardo resta occupato.
+  Le richieste compaiono in cima alla scheda Admin (e nel contatore); l'amministratore annulla o rifiuta (toglie il campo).
+  In griglia «annullo chiesto». **Un giocatore, un biliardo alla volta**: oltre al controllo per utenza (già c'era), ora anche per
+  nome (`giocaGiaNome`/`chiGiocaGia` in util.js) per ospiti, nomi scritti a mano e prenotazioni dal banco; per gli ospiti contano
+  anche le proprie prenotazioni ricordate sul dispositivo. Il controllo dei doppioni è nell'app, non nelle regole (le regole non
+  possono confrontare tra loro prenotazioni diverse senza un indice in più). **Regole del database cambiate** (prenotazioni:
+  tempi per annullare/spostare e `richiestaAnnullo`; `config/annulla`): da pubblicare. Demo: 15 minuti / 2 ore, con una richiesta
+  già pronta per l'amministratore. `?v=2026121710`.
 
 - **2026-12-17 (3)** — **Chi prenota** (punto 1 della lista per i locali pubblici). In `config`: `modo` = `soci` (come prima,
   predefinito), `aperto` (prenota chiunque con nome e **telefono**; l'iscrizione è attiva subito, senza approvazione; le parole
