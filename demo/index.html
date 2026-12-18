@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <!-- Pagina generata da strumenti/crea_demo.py a partire da index.html: non modificarla qui. -->
 <base href="../">
+<script>window.DEMO = true;</script>
+<!-- MODELLO dell'app, da non aprire direttamente: le pagine vere sono <circolo>/index.html (strumenti/crea_circoli.py)
+     e demo/index.html (strumenti/crea_demo.py). Senza circolo rimanda alla pagina iniziale. -->
+<script>if(!window.CIRCOLO && !window.DEMO) location.replace("./");</script>
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Demo · Pallino Prenota</title>
 <meta name="description" content="Demo di Pallino Prenota con un circolo inventato: prenota i biliardi, cerca un avversario, guarda le statistiche.">
@@ -16,8 +21,8 @@
 <meta name="apple-mobile-web-app-title" content="Pallino Prenota">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Oswald:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/prenota.css?v=2026121801">
-<link rel="stylesheet" href="css/statistiche.css?v=2026121801">
+<link rel="stylesheet" href="css/prenota.css?v=2026121802">
+<link rel="stylesheet" href="css/statistiche.css?v=2026121802">
 </head>
 <body>
 <header class="testata">
@@ -393,16 +398,16 @@
 <div id="suggerimento" role="tooltip" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/demo.js?v=2026121801"></script>
-<script src="js/config.js?v=2026121801"></script>
-<script src="js/util.js?v=2026121801"></script>
-<script src="js/dati.js?v=2026121801"></script>
-<script src="js/impostazioni.js?v=2026121801"></script>
-<script src="js/griglia.js?v=2026121801"></script>
-<script src="js/prenotazione.js?v=2026121801"></script>
-<script src="js/bacheca.js?v=2026121801"></script>
-<script src="js/soci.js?v=2026121801"></script>
-<script src="js/statistiche.js?v=2026121801"></script>
-<script src="js/avvio.js?v=2026121801"></script>
+<script src="js/demo.js?v=2026121802"></script>
+<script src="js/config.js?v=2026121802"></script>
+<script src="js/util.js?v=2026121802"></script>
+<script src="js/dati.js?v=2026121802"></script>
+<script src="js/impostazioni.js?v=2026121802"></script>
+<script src="js/griglia.js?v=2026121802"></script>
+<script src="js/prenotazione.js?v=2026121802"></script>
+<script src="js/bacheca.js?v=2026121802"></script>
+<script src="js/soci.js?v=2026121802"></script>
+<script src="js/statistiche.js?v=2026121802"></script>
+<script src="js/avvio.js?v=2026121802"></script>
 </body>
 </html>

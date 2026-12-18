@@ -1,9 +1,9 @@
 <#
 Pallino Prenota - pubblica regole_database.json sui progetti Firebase dei circoli.
 
-I circoli stanno in .firebaserc (solo sul PC, mai nel repository): ogni voce e' "alias": "id-progetto".
+I circoli sono quelli di circoli.json (la stessa lista da cui nascono le cartelle dell'app), con il loro firebase.projectId.
 Per ogni circolo lo script:
-  1. salva le regole oggi pubblicate in regole_pubblicate\<alias>\<data>_prima.json (se non riesce, si ferma);
+  1. salva le regole oggi pubblicate in regole_pubblicate\<circolo>\<data>_prima.json (se non riesce, salta il circolo);
   2. pubblica regole_database.json (firebase deploy --only database);
   3. scrive l'esito in regole_pubblicate\registro.csv.
 
@@ -31,7 +31,7 @@ if (-not (Get-Command firebase -ErrorAction SilentlyContinue)) {
   Ferma "Manca la Firebase CLI: npm install -g firebase-tools, poi firebase login"
 }
 if (-not (Test-Path -LiteralPath "firebase.json")) { Ferma "Manca firebase.json nella cartella $cartella" }
-if (-not (Test-Path -LiteralPath ".firebaserc")) { Ferma "Manca .firebaserc: copia .firebaserc.esempio in .firebaserc e scrivi i circoli" }
+if (-not (Test-Path -LiteralPath "circoli.json")) { Ferma "Manca circoli.json nella cartella $cartella" }
 
 try {
   $null = Get-Content -LiteralPath "regole_database.json" -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -41,18 +41,22 @@ try {
 $md5 = (Get-FileHash -LiteralPath "regole_database.json" -Algorithm MD5).Hash.ToLower()
 
 try {
-  $rc = Get-Content -LiteralPath ".firebaserc" -Raw -Encoding UTF8 | ConvertFrom-Json
+  $elenco = Get-Content -LiteralPath "circoli.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 } catch {
-  Ferma ".firebaserc non e' un JSON valido"
+  Ferma "circoli.json non e' un JSON valido"
 }
-$tutti = @($rc.projects.PSObject.Properties | Where-Object { $_.Name -ne "default" })
-if ($tutti.Count -eq 0) { Ferma "Nessun circolo in .firebaserc" }
+$tutti = @($elenco.PSObject.Properties | Where-Object { -not $_.Name.StartsWith("_") } | ForEach-Object {
+  [pscustomobject]@{ Name = $_.Name; Value = $_.Value.firebase.projectId }
+})
+if ($tutti.Count -eq 0) { Ferma "Nessun circolo in circoli.json" }
+$senza = @($tutti | Where-Object { -not $_.Value })
+if ($senza.Count -gt 0) { Ferma ("Manca firebase.projectId per: " + (($senza | ForEach-Object { $_.Name }) -join ", ")) }
 
 if ($Circoli) {
   $Circoli = @($Circoli | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
   $nomi = @($tutti | ForEach-Object { $_.Name })
   $mancanti = @($Circoli | Where-Object { $nomi -notcontains $_ })
-  if ($mancanti.Count -gt 0) { Ferma ("Circoli non presenti in .firebaserc: " + ($mancanti -join ", ")) }
+  if ($mancanti.Count -gt 0) { Ferma ("Circoli non presenti in circoli.json: " + ($mancanti -join ", ")) }
   $scelti = @($tutti | Where-Object { $Circoli -contains $_.Name })
 } else {
   $scelti = $tutti
@@ -86,7 +90,7 @@ foreach ($c in $scelti) {
   $dir = Join-Path "regole_pubblicate" $alias
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   $copia = Join-Path $dir ($ora + "_prima.json")
-  & firebase database:get /.settings/rules --project $alias -o $copia
+  & firebase database:get /.settings/rules --project $progetto -o $copia
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $copia)) {
     Write-Host "Copia delle regole attuali non riuscita: salto questo circolo." -ForegroundColor Red
     "$ora;$alias;$progetto;$md5;copia non riuscita" | Out-File -LiteralPath $registro -Append -Encoding UTF8
@@ -100,7 +104,7 @@ foreach ($c in $scelti) {
     continue
   }
 
-  & firebase deploy --only database --project $alias
+  & firebase deploy --only database --project $progetto
   if ($LASTEXITCODE -ne 0) {
     Write-Host "Pubblicazione NON riuscita su $alias" -ForegroundColor Red
     "$ora;$alias;$progetto;$md5;errore" | Out-File -LiteralPath $registro -Append -Encoding UTF8

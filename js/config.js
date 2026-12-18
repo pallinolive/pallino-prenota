@@ -4,16 +4,15 @@
    Nome, logo, colore, biliardi e orari NON sono qui: li decide l'amministratore nella scheda Impostazioni
    (nodi `config` e `logo` del database). Qui sotto ci sono solo i valori proposti finché non li salva. */
 
-/* ================= Firebase (una copia per circolo: questo è il progetto pallino-prenota) ================= */
-const FIREBASE = {
-  apiKey: "AIzaSyCw9wUGsd8lDOMnPYbgkCGfML0fgZKUhAA",
-  authDomain: "pallino-prenota.firebaseapp.com",
-  databaseURL: "https://pallino-prenota-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "pallino-prenota",
-  storageBucket: "pallino-prenota.firebasestorage.app",
-  messagingSenderId: "995569390822",
-  appId: "1:995569390822:web:5b8f0a26418c0be84b5727"
-};
+/* ================= Firebase: un progetto per circolo =================
+   Ogni circolo ha il suo progetto Firebase (di proprietà del circolo). La pagina del circolo (<circolo>/index.html,
+   generata da strumenti/crea_circoli.py a partire da circoli.json) definisce window.CIRCOLO = {id, nome, firebase}
+   prima di caricare questo file. Senza circolo (pagine generiche manuale.html e privacy.html) FIREBASE è null.
+   La demo (window.DEMO) usa un database finto: qualunque indirizzo va bene. */
+const CIRCOLO = (typeof window !== "undefined" && window.CIRCOLO) || null;
+const FIREBASE = CIRCOLO ? CIRCOLO.firebase
+  : (typeof window !== "undefined" && window.DEMO) ? {apiKey: "demo", databaseURL: "https://demo.firebasedatabase.app", projectId: "demo"}
+  : null;
 
 const PRODOTTO = "Pallino Prenota";
 
@@ -55,5 +54,6 @@ const CONFIG_PROPOSTA = {
 };
 
 /* prefisso delle chiavi salvate nel browser (cambiarlo fa uscire tutti gli utenti: dovrebbero rientrare).
-   La demo (demo/index.html, window.DEMO) usa chiavi sue, così non tocca la sessione dell'app vera sullo stesso indirizzo. */
-const KEY = (typeof window !== "undefined" && window.DEMO) ? "pprenota_demo_" : "pprenota_";
+   Ogni circolo ha le sue (pprenota_<circolo>_): chi gioca in due circoli resta collegato a entrambi, perché tutti
+   i circoli stanno sullo stesso indirizzo. La demo (demo/index.html, window.DEMO) usa chiavi sue. */
+const KEY = (typeof window !== "undefined" && window.DEMO) ? "pprenota_demo_" : CIRCOLO ? "pprenota_" + CIRCOLO.id + "_" : "pprenota_";

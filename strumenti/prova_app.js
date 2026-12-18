@@ -106,7 +106,8 @@ function query(v, url){
   await ctx.route("**/*", async route => {
     const req = route.request(), url = new URL(req.url());
     if(url.host === "prova.local"){
-      const f = path.join(REPO, decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname));
+      let p = decodeURIComponent(url.pathname); if(p.endsWith("/")) p += "index.html";
+      const f = path.join(REPO, p);
       if(!fs.existsSync(f)) return route.fulfill({status: 404, body: "no"});
       const ct = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json"}[path.extname(f)] || "application/octet-stream";
       return route.fulfill({status: 200, body: fs.readFileSync(f), headers: {"content-type": ct}});
@@ -138,7 +139,7 @@ function query(v, url){
   const foto = async n => { await page.waitForTimeout(400); await page.screenshot({path: path.join(OUT, n + ".png"), fullPage: false}); };
   const passo = (ok, t) => { console.log((ok ? "OK   " : "ERR  ") + t); if(!ok) errori++; };
 
-  await page.goto("http://prova.local/");
+  await page.goto("http://prova.local/pallino/");
   await page.waitForSelector("#form-accedi");
   passo(await page.locator(".logo-circolo").first().getAttribute("src") === "img/pallino-prenota.svg", "senza configurazione: logo di Pallino");
   await foto("01-accesso-neutro");
@@ -426,10 +427,10 @@ function query(v, url){
   await page.waitForTimeout(800);
   passo(/disponibili/.test(await page.textContent("#tiles")), "statistiche: " + (await page.textContent("#tiles .tile")).replace(/\s+/g, " "));
   // manuale e privacy con nome e colore del circolo
-  await page.goto("http://prova.local/privacy.html");
+  await page.goto("http://prova.local/pallino/privacy.html");
   await page.waitForTimeout(600);
   passo(/Circolo Biliardo Aurora/.test(await page.textContent("main")), "informativa: titolare con il nome del circolo");
-  await page.goto("http://prova.local/manuale.html#impostazioni");
+  await page.goto("http://prova.local/pallino/manuale.html#impostazioni");
   await page.waitForTimeout(600);
   await foto("10-manuale-impostazioni");
   console.log(errori ? `\n${errori} PROBLEMI` : "\nTUTTO OK");

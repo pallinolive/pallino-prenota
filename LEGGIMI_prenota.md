@@ -2,7 +2,8 @@
 
 App web per prenotare i biliardi di un circolo, della famiglia **Pallino** (nata per l'ASD Biliardo Seconda Passione, prima copia).
 Nome, logo, colore, numero di biliardi, orari e aperture si decidono nella scheda **Impostazioni** (solo admin).
-Indirizzo: **https://prenota.pallino.org/** (dominio personalizzato di GitHub Pages) — repository `pallinolive/pallino-prenota`
+Indirizzo: **https://prenota.pallino.org/<circolo>/**, una cartella per circolo (dal 18/12/2026; la radice è solo una pagina
+iniziale, senza elenco dei circoli) — dominio personalizzato di GitHub Pages — repository `pallinolive/pallino-prenota`
 (storia: `biliardo2p/prenota`, `biliardo2p/b2p-prenota`, `pallinolive/pallino-prenota`, `Pallino-Prenota/pallino-prenota.github.io`)
 — copia sul PC in `OneDrive\Biliardo\Pallino\Pallino Prenota\`.
 
@@ -13,7 +14,7 @@ Ha in comune con loro solo lo stack (sito statico, JavaScript classico, Firebase
 
 | Voce | Valore |
 |---|---|
-| Progetto | `pallino-prenota` (dal 14/12/2026; prima `b2p-prenota`, da eliminare) — piano gratuito Spark, account privato di Enrico, trasferibile al circolo |
+| Progetto | **uno per circolo** (elenco in `circoli.json`); quello di prova è `pallino-prenota` (cartella `pallino/`, dal 14/12/2026) — piano gratuito Spark, account privato di Enrico |
 | Database | Realtime Database `https://pallino-prenota-default-rtdb.europe-west1.firebasedatabase.app` |
 | Accesso | Authentication email/password, registrazione aperta **con approvazione**; provider **Anonimo** per gli ospiti |
 | Domini autorizzati | `prenota.pallino.org` (oltre ai tre predefiniti di Firebase); tutti gli indirizzi `*.github.io` usati in passato si tolgono |
@@ -22,11 +23,13 @@ Ha in comune con loro solo lo stack (sito statico, JavaScript classico, Firebase
 ## File
 
 ```
-index.html               pagina unica dell'app
+index.html               pagina iniziale di prenota.pallino.org (NON è l'app): «apri l'indirizzo del tuo circolo», demo, manuale
+app.html                 MODELLO dell'app, da non aprire direttamente (senza circolo rimanda alla pagina iniziale)
+circoli.json             elenco dei circoli: cartella → nome e dati Firebase (pubblici per natura); da qui nascono le cartelle
+<circolo>/               cartella del circolo (es. pallino/), GENERATA da strumenti/crea_circoli.py: index.html (l'app, con
+                         window.CIRCOLO e <base href="../">), manuale.html, privacy.html, manifest.webmanifest (app a sé)
 manuale.html             guida per i soci (anche il capitolo «Impostazioni del circolo» per il direttivo) (indice, colori della griglia, domande frequenti, novità); si apre dal pulsante «?» in alto a destra e da «Come si usa» nel Profilo
-statistiche.html         solo rimando ai vecchi collegamenti: apre la scheda Statistiche dell'app (./#statistiche)
 privacy.html             informativa privacy (artt. 13-14 GDPR); titolare = nome del circolo dalle Impostazioni; le parti evidenziate «da-completare» (indirizzo, codice fiscale, email) vanno ancora scritte a mano per ogni circolo
-manifest.webmanifest     app installabile "Pallino Prenota" (scope della cartella del sito, /pallino-prenota/)
 css/prenota.css          colori e caratteri (come Pallino Live); --home = colore principale del circolo, --on-home = testo sopra
 css/statistiche.css      stile della scheda Statistiche
 js/config.js             Firebase, valori fissi (durate, passo, scadenza) e configurazione proposta finché l'admin non salva la sua
@@ -42,8 +45,8 @@ js/avvio.js              accesso, registrazione, schede, avvio
 js/statistiche.js        scheda Statistiche: calcolo e grafici, esportazione CSV (apriStatistiche() all'apertura della scheda)
 regole_database.json     regole di sicurezza del database
 firebase.json            per la Firebase CLI: dice che le regole del database sono in regole_database.json
-.firebaserc.esempio      modello dell'elenco dei circoli; il vero .firebaserc (alias → progetto) sta solo sul PC, mai nel repository
-.gitignore               tiene fuori dal repository .firebaserc, regole_pubblicate/ e i .bak
+.gitignore               tiene fuori dal repository regole_pubblicate/, i .bak e i log della Firebase CLI
+strumenti/crea_circoli.py  rigenera le cartelle dei circoli da circoli.json e dai modelli app.html, manuale.html, privacy.html
 strumenti/pubblica_regole.ps1  pubblica le regole su tutti i circoli (o su quelli indicati), con copia di sicurezza e registro
 img/                     logo predefinito pallino-prenota.svg (bilia di Pallino in un calendario) e icone dell'app
 demo/index.html          DEMO con un circolo inventato (generata da strumenti/crea_demo.py: non modificarla a mano)
@@ -52,7 +55,8 @@ js/demo.js               solo per la demo: Firebase finto nel browser, soci e pr
 ```
 
 Gli script sono classici (non moduli) e si caricano in ordine; ogni link a js/css ha `?v=AAAAMMGGNN`,
-da aumentare a ogni modifica. Le chiavi salvate nel browser hanno prefisso `pprenota_` (prima `b2pp_`; Pallino Live usa `pallino_`).
+da aumentare a ogni modifica. Le chiavi salvate nel browser hanno prefisso `pprenota_<circolo>_` (dal 18/12/2026: tutti i circoli stanno sullo stesso
+indirizzo, così chi gioca in due circoli resta collegato a entrambi; prima `pprenota_` e `b2pp_`; Pallino Live usa `pallino_`).
 Nel browser resta solo la sessione (gettone e gettone di rinnovo), **mai la password**.
 
 Connessioni: il Realtime Database via REST usa connessioni HTTP/1.1 e il browser ne permette circa 6 contemporanee verso
@@ -157,14 +161,21 @@ all'accesso di Enrico se il rapporto finisce. Il progetto si può creare sull'ac
 (aggiungere il circolo come Proprietario, poi togliersi o scendere a Editor): i dati non si spostano.
 
 - **Codice**: uno solo per tutti (GitHub Pages); una nuova versione arriva a tutti i circoli insieme.
-  *Ancora da fare*: oggi `js/config.js` punta a un solo progetto (`pallino-prenota`); serve la scelta della configurazione
-  Firebase per circolo (sottodominio o parametro).
+  **Una cartella per circolo** (scelta del 18/12/2026, al posto di parametro o sottodominio): `prenota.pallino.org/<circolo>/`.
+  La pagina del circolo definisce `window.CIRCOLO = {id, nome, firebase}` e `js/config.js` ne prende `FIREBASE` e il prefisso
+  delle chiavi. Ogni cartella ha il suo manifest (`id`/`scope` = la cartella), quindi si installa come app a sé, con il nome
+  del circolo; la radice non ha manifest, così non si sovrappone a nessuna. I rimandi tra le pagine del circolo (anche
+  `#…` del manuale) nominano la cartella, per via di `<base href="../">`.
+- **Nuovo circolo**: aggiungi una voce a `circoli.json` (chiave = cartella: minuscole, cifre, trattini; `nome`; facoltativo
+  `breve` per l'icona; `firebase` copiato dalla console, Impostazioni progetto → App web), lancia
+  `python3 strumenti/crea_circoli.py`, prova, commit e push. Nel progetto Firebase del circolo: dominio autorizzato
+  `prenota.pallino.org`, poi le regole con lo script qui sotto.
 - **Regole**: un solo file, pubblicato su tutti i progetti con la Firebase CLI dal PC:
   1. una volta sola: `npm install -g firebase-tools`, poi `firebase login` con l'account di Enrico;
-  2. copia `.firebaserc.esempio` in `.firebaserc` e scrivi un alias per circolo (`"alias": "id-progetto"`);
+  2. i circoli e i loro progetti li legge da `circoli.json` (non serve `.firebaserc`);
   3. dalla cartella dell'app: `powershell -ExecutionPolicy Bypass -File strumenti\pubblica_regole.ps1`
      (`-Circoli a,b` per sceglierne alcuni, `-Prova` per fare solo i controlli e le copie). Per ogni circolo lo script salva
-     le regole già pubblicate in `regole_pubblicate\<alias>\<data>_prima.json` (se non ci riesce salta il circolo),
+     le regole già pubblicate in `regole_pubblicate\<circolo>\<data>_prima.json` (se non ci riesce salta il circolo),
      pubblica e scrive l'esito in `regole_pubblicate\registro.csv` (con l'md5 delle regole: è l'inventario delle versioni).
 - **Ordine dei rilasci**: se una versione dell'app ha bisogno di regole nuove, prima le regole su tutti i circoli, poi il codice.
   Regole e dati sempre **compatibili all'indietro** (campi nuovi facoltativi); le migrazioni di dati vanno fatte circolo per
@@ -186,7 +197,8 @@ Strumenti in `strumenti/` (non usati dall'app): `node strumenti/prova_regole.js 
   qualunque giorno la si lanci;
 `node strumenti/prova_demo.js . <cartella schermate>` (la demo: utenti, prenotazione, statistiche, ospite, admin, e controllo
   che nessuna richiesta vada a Firebase); `strumenti/logo_prenota.py` rifà logo e icone (cairosvg);
-`python3 strumenti/crea_demo.py` rigenera `demo/index.html`.
+`python3 strumenti/crea_demo.py` rigenera `demo/index.html`; `python3 strumenti/crea_circoli.py` le cartelle dei circoli.
+La prova dell'app gira sulla cartella `pallino/` (rigenerarla prima).
 
 Sempre con **dati finti**: lo script Playwright intercetta tutte le chiamate a Firebase (login, lettura, ascolto,
 scritture), quindi non tocca mai il database vero. Le regole non si possono provare senza l'emulatore di Firebase.
@@ -197,7 +209,7 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 - **Circolo Biliardo Aurora** (Borgoneve, inventato, stesso logo della demo di Live), **6 biliardi**, colore oro, orari di esempio:
   lunedì 15–24; da martedì a venerdì mattina 9–14 (si prenota dalle 21 del giorno prima) e pomeriggio/sera 14:30–24 (fino a 7 giorni prima);
   sabato 9–24; domenica 9–13. Una trentina di soci inventati (2 nuovi soci, 2 richieste di iscrizione, 1 sospeso).
-- **Stesso codice dell'app vera**: `demo/index.html` è `index.html` con `<base href="../">`, senza manifest (non si installa)
+- **Stesso codice dell'app vera**: `demo/index.html` è il modello `app.html` con `<base href="../">` e `window.DEMO = true` in testa, senza manifest (non si installa)
   e con `js/demo.js` caricato per primo. `js/demo.js` sostituisce `fetch` ed `EventSource` per tutti gli indirizzi Firebase
   (login, letture, scritture, ascolti): **nessuna richiesta esce dal browser**, nessun progetto Firebase serve.
   Le scritture su caselle già occupate vengono rifiutate come farebbero le regole vere.
@@ -211,7 +223,7 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
   Ospite; il **tipo di locale** (locale aperto, circolo con soci, solo dal banco); e **Ricomincia da capo**. Funzionano anche registrazione (finisce tra le richieste da approvare) e accesso con le email
   `nome.cognome@esempio.it` e qualunque password.
 - `?video` nell'indirizzo nasconde la striscia (riprese per il filmato).
-- **Dopo ogni modifica a `index.html`** rilanciare `python3 strumenti/crea_demo.py`.
+- **Dopo ogni modifica ad `app.html`** rilanciare `python3 strumenti/crea_demo.py` e `python3 strumenti/crea_circoli.py`.
 - Filmato di presentazione (17/12/2026, 47 s), fatto con fotografie della demo: in `OneDrive\Biliardo\Pallino\Sito pallino.org\`
   (versione alta qualità) e `sito\prenota\` (`pallino-prenota.mp4`, `pallino-prenota-720.mp4`, `poster.jpg`).
 
@@ -227,6 +239,12 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-18 (7)** — **Una cartella per circolo**: `prenota.pallino.org/<circolo>/` con `window.CIRCOLO` (dati Firebase del
+  circolo), manifest proprio e manuale e informativa del circolo, generati da `strumenti/crea_circoli.py` a partire da
+  `circoli.json` e dai modelli. `index.html` → `app.html` (modello); nuova pagina iniziale `index.html`; tolti
+  `manifest.webmanifest` della radice, `statistiche.html` e `.firebaserc.esempio`. Chiavi del browser `pprenota_<circolo>_`.
+  `pubblica_regole.ps1` legge i circoli da `circoli.json`. Primo circolo: `pallino/` (progetto `pallino-prenota`).
+  Regole del database invariate. `?v=2026121802`.
 - **2026-12-18 (6)** — **Un progetto Firebase per circolo**: aggiunti `firebase.json`, `.firebaserc.esempio`, `.gitignore` e
   `strumenti/pubblica_regole.ps1` per pubblicare le regole su tutti i circoli con la Firebase CLI (copia di sicurezza e registro).
   App, regole e `?v=` invariati.

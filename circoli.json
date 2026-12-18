@@ -1,0 +1,15 @@
+{
+  "_nota": "Un circolo per voce: la chiave è la cartella dell'indirizzo (prenota.pallino.org/<chiave>/). Dopo ogni modifica: python3 strumenti/crea_circoli.py. I dati Firebase di una web app sono pubblici per natura: a proteggere il database sono le regole.",
+  "pallino": {
+    "nome": "Pallino Prenota",
+    "firebase": {
+      "apiKey": "AIzaSyCw9wUGsd8lDOMnPYbgkCGfML0fgZKUhAA",
+      "authDomain": "pallino-prenota.firebaseapp.com",
+      "databaseURL": "https://pallino-prenota-default-rtdb.europe-west1.firebasedatabase.app",
+      "projectId": "pallino-prenota",
+      "storageBucket": "pallino-prenota.firebasestorage.app",
+      "messagingSenderId": "995569390822",
+      "appId": "1:995569390822:web:5b8f0a26418c0be84b5727"
+    }
+  }
+}

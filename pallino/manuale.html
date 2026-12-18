@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<!-- Pagina generata da strumenti/crea_circoli.py (circoli.json): non modificarla qui. -->
+<base href="../">
+<script>window.CIRCOLO = {"id": "pallino", "nome": "Pallino Prenota", "firebase": {"apiKey": "AIzaSyCw9wUGsd8lDOMnPYbgkCGfML0fgZKUhAA", "authDomain": "pallino-prenota.firebaseapp.com", "databaseURL": "https://pallino-prenota-default-rtdb.europe-west1.firebasedatabase.app", "projectId": "pallino-prenota", "storageBucket": "pallino-prenota.firebasestorage.app", "messagingSenderId": "995569390822", "appId": "1:995569390822:web:5b8f0a26418c0be84b5727"}};</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Come si usa · Prenota biliardi</title>
+<link rel="icon" href="img/pallino-prenota.svg">
+<meta name="theme-color" content="#070d18">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Oswald:wght@600;700&display=swap">
+<link rel="stylesheet" href="css/prenota.css?v=2026121802">
+<style>
+  html{scroll-behavior:smooth}
+  .manuale li{margin:.35em 0;line-height:1.35}
+  .manuale h2{scroll-margin-top:12px;border-top:1px solid var(--line);padding-top:16px;margin-top:26px}
+  .manuale h2 .n{display:inline-block;min-width:1.6em;color:var(--gold)}
+  .manuale a{color:var(--home)}
+  .manuale ol,.manuale ul{padding-left:1.3em}
+  .indice{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:6px 0 4px}
+  .indice b{font-family:var(--fh);letter-spacing:.05em;text-transform:uppercase;font-size:17px;color:var(--mute)}
+  .indice ol{margin:6px 0 0;padding-left:1.4em;columns:2 15em;column-gap:24px}
+  .indice li{margin:0 0 .3em;break-inside:avoid}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}
+  .box.suggerimento{border-color:var(--gold)}
+  .box.suggerimento::before{content:"Suggerimento";display:block;font-family:var(--fh);font-size:14px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--gold);margin-bottom:2px}
+  .colori{list-style:none;padding:0!important}
+  .colori li{display:flex;align-items:center;gap:10px}
+  .colori .c{flex:none;width:28px;height:22px;border-radius:5px}
+  .c.libera{background:var(--libera);border:1px solid var(--ok)}
+  .c.passata{background:#0c241b;box-shadow:inset 0 0 0 1px rgba(34,197,94,.45)}
+  .c.presto{background:repeating-linear-gradient(45deg,#1a2234 0 4px,#121a28 4px 8px)}
+  .c.chiusa{background:transparent;border:1px dashed var(--dim)}
+  .c.aperta{background:var(--gold)}
+  .c.confermata{background:var(--pren)}
+  .c.da_confermare{background:var(--pren);box-shadow:inset 0 0 0 2px var(--gold)}
+  .c.mia{background:var(--pren);box-shadow:inset 0 0 0 3px var(--home)}
+  .tasto{display:inline-block;border:1px solid var(--dim);border-radius:6px;padding:0 .4em;background:var(--panel2);font-weight:600;white-space:nowrap}
+  details.faq{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:8px 0}
+  details.faq summary{cursor:pointer;font-weight:600;padding:4px 0}
+  details.faq[open] summary{margin-bottom:4px}
+  .su{display:block;text-align:right;font-size:16px;margin-top:6px}
+</style>
+</head>
+<body>
+<header class="testata">
+  <img class="logo-circolo" src="img/pallino-prenota.svg" alt="" width="44" height="44" style="object-fit:contain">
+  <div class="titoli"><div class="titolo">Come si usa</div><div class="sotto nome-circolo" data-vuoto="Prenota biliardi">Prenota biliardi</div></div>
+  <a class="btn piccolo destra" href="pallino/">← Torna all'app</a>
+</header>
+<main class="wrap manuale" id="inizio">
+
+<p>Questa guida spiega passo per passo come prenotare i biliardi del circolo dal telefono, dal tablet o dal computer.
+  La ritrovi sempre toccando il pulsante <span class="tasto">?</span> in alto a destra nell'app.</p>
+
+<div class="indice" role="navigation" aria-label="Indice">
+  <b>Indice</b>
+  <ol>
+    <li><a href="pallino/manuale.html#accesso">Primo accesso</a></li>
+    <li><a href="pallino/manuale.html#schermata">Com'è fatta l'app</a></li>
+    <li><a href="pallino/manuale.html#prenotare">Prenotare un biliardo</a></li>
+    <li><a href="pallino/manuale.html#modificare">Spostare o annullare</a></li>
+    <li><a href="pallino/manuale.html#avversario">Cerco un avversario</a></li>
+    <li><a href="pallino/manuale.html#ospite">Entrare come ospite</a></li>
+    <li><a href="pallino/manuale.html#statistiche">Statistiche</a></li>
+    <li><a href="pallino/manuale.html#profilo">Profilo, password, uscire</a></li>
+    <li><a href="pallino/manuale.html#domande">Domande frequenti</a></li>
+    <li><a href="pallino/manuale.html#direttivo">Per il direttivo</a></li>
+    <li><a href="pallino/manuale.html#impostazioni">Impostazioni del circolo</a></li>
+    <li><a href="pallino/manuale.html#novita">Novità</a></li>
+  </ol>
+</div>
+
+<h2 id="accesso"><span class="n">1</span>Primo accesso</h2>
+<ol>
+  <li>Apri <b class="indirizzo-app">prenota.pallino.org/pallino/</b> e tocca <b>«Prima volta? Registrati»</b>.</li>
+  <li>Scrivi nome e cognome, la tua email, una password (almeno 6 caratteri, da ripetere due volte) e il tuo livello di gioco.
+    Spunta «Ho letto l'informativa» e tocca <b>«Invia la richiesta»</b>.</li>
+  <li>Il direttivo controlla che tu sia socio e abilita l'utenza. Poi tocca <b>«Ricontrolla»</b>, oppure rientra più tardi.</li>
+  <li>Le volte successive scrivi email e password e tocca <b>«Entra»</b>. L'app ti tiene collegato: non serve rientrare ogni volta.</li>
+</ol>
+<div class="box suggerimento">Metti l'app sulla schermata del telefono, così la apri come le altre app.
+  <b>Android (Chrome):</b> menu <span class="tasto">⋮</span> → «Aggiungi a schermata Home» o «Installa app».
+  <b>iPhone (Safari):</b> pulsante Condividi <span class="tasto">⬆</span> → «Aggiungi alla schermata Home».</div>
+<a class="su" href="pallino/manuale.html#inizio">↑ Indice</a>
+
+<h2 id="schermata"><span class="n">2</span>Com'è fatta l'app</h2>
+<ul>
+  <li><b>In alto</b>: il logo e il nome del circolo, la data di oggi, il tuo nome (toccalo per <b>uscire</b>) e il pulsante <span class="tasto">?</span> che apre questa guida.</li>
+  <li><b>Sotto, le schede</b>:
+    <ul>
+      <li><b>Prenota</b> — la griglia dei biliardi di oggi e dei giorni già prenotabili.</li>
+      <li><b>Avversari</b> — chi cerca qualcuno con cui giocare (il numero giallo dice quanti sono).</li>
+      <li><b>Statistiche</b> — ore giocate e occupazione dei biliardi.</li>
+      <li><b>Profilo</b> — i tuoi dati, la password, l'informativa privacy.</li>
+      <li><b>Admin</b> e <b>Impostazioni</b> — solo per il direttivo.</li>
+    </ul></li>
+</ul>
+<p>Nella griglia ogni <b>colonna è un biliardo</b> e ogni <b>riga è mezz'ora</b>. I colori:</p>
+<ul class="colori">
+  <li><span class="c libera"></span><span><b>Verde</b>: libero, si può prenotare.</span></li>
+  <li><span class="c passata"></span><span><b>Verde scuro</b>: libero ma l'orario è già passato (serve per segnare una partita già iniziata).</span></li>
+  <li><span class="c presto"></span><span><b>A righe</b>: non ancora prenotabile (toccalo: l'app ti dice da quando).</span></li>
+  <li><span class="c chiusa"></span><span><b>Vuoto</b>: il circolo è chiuso a quell'ora.</span></li>
+  <li><span class="c aperta"></span><span><b>Giallo</b>: un socio cerca un avversario. Toccalo per giocare con lui.</span></li>
+  <li><span class="c confermata"></span><span><b>Blu</b>: già prenotato.</span></li>
+  <li><span class="c da_confermare"></span><span><b>Bordo giallo</b>: prenotato da un ospite, in attesa di conferma del direttivo.</span></li>
+  <li><span class="c mia"></span><span><b>Bordo azzurro</b>: è una tua prenotazione.</span></li>
+</ul>
+<a class="su" href="pallino/manuale.html#inizio">↑ Indice</a>
+
+<h2 id="prenotare"><span class="n">3</span>Prenotare un biliardo</h2>
+<div class="box"><b>Quando si può prenotare</b>
+  <p>Orari e aperture li decide il direttivo e possono cambiare da un giorno della settimana all'altro.
+    Sopra la griglia trovi sempre quelli del giorno scelto, per esempio: «Partite che iniziano <b>dalle 13:00 alle 22:00</b>:
+    si prenotano <b>dalle 09:00 del giorno stesso</b>». Un giorno in cui il circolo è chiuso non ha orari prenotabili.</p></div>
+<ol>
+  <li>Nella scheda <b>Prenota</b> scegli in alto il giorno: <b>Oggi</b>, <b>Domani</b> o i giorni successivi già prenotabili.</li>
+  <li>Se nella sala ci sono biliardi di specialità diverse, sopra la griglia scegli la scheda: per esempio <b>Birilli</b>, <b>Pool</b>,
+    <b>Boccette</b>. Con più di 6 biliardi della stessa specialità la scheda si divide in pagine (per esempio «Birilli 1–6» e «Birilli 7–9»).</li>
+  <li>Tocca uno spazio <b>verde</b> sul biliardo e all'ora in cui vuoi iniziare. Compare un riquadro azzurro di <b>2 ore</b>
+    (o meno, se dopo c'è già un'altra prenotazione).</li>
+  <li>Se vuoi cambiare orario o durata:
+    <ul>
+      <li><b>trascina</b> il riquadro su o giù per spostarlo, oppure di lato per cambiare biliardo;</li>
+      <li>trascina le <b>maniglie</b> in alto o in basso per allungarlo o accorciarlo;</li>
+      <li>oppure usa i pulsanti nella barra in basso: <span class="tasto">▲ prima</span> <span class="tasto">▼ dopo</span> per spostarlo di mezz'ora,
+        <span class="tasto">−</span> <span class="tasto">+</span> per la durata (da 30 minuti a 4 ore).</li>
+    </ul></li>
+  <li>Tocca <b>Avanti</b> e scegli con chi giochi:
+    <ul>
+      <li><b>Con un'altra persona</b>: scrivi il nome. Se è socio compare tra i suggerimenti: sceglilo. Se non è socio spunta <b>«Non è socio»</b>.</li>
+      <li><b>Da solo</b>: per allenarti.</li>
+      <li><b>Cerco un avversario</b>: vedi il <a href="pallino/manuale.html#avversario">capitolo 5</a>.</li>
+    </ul></li>
+  <li>Tocca <b>Prenota</b>. La prenotazione compare nella griglia con il bordo azzurro.</li>
+</ol>
+<div class="box"><b>Chi è libero alle…</b>
+  <p>Vuoi giocare a una certa ora e non sai quale biliardo? Tocca <b>Chi è libero alle…</b> e scegli l'ora: compaiono i biliardi liberi
+    e fino a quando restano liberi. Tocca un biliardo per prenotarlo a quell'ora.</p></div>
+<p>Hai giocato senza prenotare? Puoi segnare anche una partita <b>già iniziata o giocata oggi</b>: tocca gli spazi verde scuro degli orari passati.</p>
+<a class="su" href="pallino/manuale.html#inizio">↑ Indice</a>
+
+<h2 id="modificare"><span class="n">4</span>Spostare o annullare una prenotazione</h2>
+<ol>
+  <li>Tocca la tua prenotazione (quella con il bordo azzurro).</li>
+  <li>Scegli:
+    <ul>
+      <li><b>«Sposta o cambia durata»</b>: sposta o allunga il riquadro come quando prenoti, poi tocca <b>«Salva la modifica»</b>.
+        Si può fare finché la partita non è iniziata.</li>
+      <li><b>«Annulla la prenotazione»</b>: libera il biliardo per gli altri. Se non puoi più venire, annulla: è una cortesia verso tutti.</li>
+    </ul></li>
+</ol>
+<a class="su" href="pallino/manuale.html#inizio">↑ Indice</a>
+
+<h2 id="avversario"><span class="n">5</span>Cerco un avversario</h2>
+<p>Sei nuovo o oggi non hai con chi giocare? Chiedi un avversario agli altri soci.</p>
+<ol>
+  <li>Prenota come al solito e, dopo <b>Avanti</b>, scegli <b>«Cerco un avversario»</b>. Indica il tuo livello e, se vuoi, una nota
+    (per esempio «sono nuovo, cerco una partita tranquilla»).</li>
+  <li>Lo spazio diventa <b>giallo</b> e compare nella scheda <b>Avversari</b>.</li>
+  <li>Quando un socio tocca <b>«Gioco io»</b>, la partita è fissata e il riquadro diventa blu con i due nomi.</li>
+</ol>
+<ul>
+  <li>Se nessuno si aggiunge, <b>3 ore prima dell'inizio</b> la richiesta scade e il biliardo si libera da solo.
+    Per questo bisogna chiedere con almeno 3 ore di anticipo.</li>
+  <li>Vuoi tenere comunque il biliardo? Tocca la tua richiesta e scegli <b>«Gioco da solo»</b>.</li>
+  <li>Puoi avere <b>una sola richiesta aperta</b> alla volta.</li>
+</ul>
+<p><b>Vuoi giocare con chi cerca?</b> Apri la scheda <b>Avversari</b> (o tocca uno spazio giallo nella griglia) e tocca <b>«Gioco io»</b>.</p>
+<a class="su" href="pallino/manuale.html#inizio">↑ Indice</a>
+
+<h2 id="ospite"><span class="n">6</span>Entrare come ospite</h2>
+<ul>
+  <li>Chi non è registrato, o usa il <b>tablet della sala</b>, tocca <b>«Entra come ospite»</b> nella pagina di accesso.</li>
+  <li>L'ospite vede quali biliardi sono occupati (senza i nomi) e prenota scrivendo il proprio nome e quello dell'avversario
+    (oppure spunta «Gioco da solo»).</li>
+  <li>La prenotazione occupa subito il biliardo. Secondo le impostazioni del circolo vale subito oppure resta <b>da confermare</b>
+    finché la conferma il direttivo (o il gestore).</li>
+  <li>Nei <b>locali aperti</b> il pulsante si chiama «Prenota senza registrarti» e serve anche il <b>numero di telefono</b>,
+    che vede solo il gestore. Nei locali dove <b>prenota solo il banco</b> si chiama «Guarda i biliardi liberi»: si vede cosa è libero,
+    ma per prenotare ci si rivolge al banco.</li>
+  <li>Per passare all'accesso da socio, tocca <b>«Ospite»</b> in alto a destra e poi <b>«Login / Registrati»</b>.</li>
+</ul>
+<a class="su" href="pallino/manuale.html#inizio">↑ Indice</a>
+
+<h2 id="statistiche"><span class="n">7</span>Statistiche</h2>
+<ul>
+  <li>Le statistiche le vede il <b>direttivo</b> (o il gestore). Se lo decide nelle Impostazioni, le vedono anche gli altri,
+    ma solo in forma riassunta: numeri complessivi, senza nomi.</li>
+  <li>Nella scheda <b>Statistiche</b> scegli in alto <b>Circolo</b> o <b>Le mie</b>, poi <b>Settimana</b>, <b>Mese</b> o <b>Anno</b>;
+    con <span class="tasto">◀</span> <span class="tasto">▶</span> passi al periodo precedente o successivo.</li>
+  <li><b>Circolo</b> mostra solo numeri complessivi, senza nomi: ore prenotate, occupazione dei biliardi, uso di ogni biliardo,
+    tipo di partite, giorni e ore più frequentati.</li>
+  <li><b>Le mie</b> le vedi solo tu: ore giocate, su quali biliardi, quando giochi, con quali avversari e come vanno le tue richieste «Cerco avversario».</li>
+  <li>Passa sopra (o tocca) un grafico per vedere i valori. <b>«Scarica CSV»</b> salva i dati del periodo in un file che si apre con Excel.</li>
+</ul>
+<a class="su" href="pallino/manuale.html#inizio">↑ Indice</a>
+
+<h2 id="profilo"><span class="n">8</span>Profilo, password, uscire</h2>
+<ul>
+  <li>Nella scheda <b>Profilo</b> puoi cambiare il tuo <b>livello di gioco</b> (poi tocca <b>Salva</b>).</li>
+  <li><b>Cambia password</b>: ti arriva un'email con il collegamento per sceglierne una nuova.</li>
+  <li><b>Password dimenticata?</b> Nella pagina di accesso scrivi la tua email e tocca <b>«Password dimenticata?»</b>:
+    ti arriva un'email per sceglierne una nuova. Guarda anche nella posta indesiderata.</li>
+  <li><b>Uscire</b>: tocca il tuo nome in alto a destra e poi <b>«Esci»</b> (oppure il pulsante «Esci» nel Profilo).
+    Fallo sempre se usi un telefono o un computer non tuo.</li>
+  <li>Per correggere il nome o cancellare i tuoi dati, scrivi al direttivo. Trovi i dettagli nell'<a href="pallino/privacy.html">informativa privacy</a>.</li>
+</ul>
+<a class="su" href="pallino/manuale.html#inizio">↑ Indice</a>
+
+<h2 id="domande"><span class="n">9</span>Domande frequenti</h2>
+<details class="faq"><summary>Tocco uno spazio ma non succede niente.</summary>
+  <p>Probabilmente è <b>a righe</b>: non è ancora prenotabile. Toccalo: l'app ti dice da quando si potrà prenotare.
+    Gli orari di apertura del giorno sono scritti anche sopra la griglia.</p></details>
+<details class="faq"><summary>Dice che lo spazio potrebbe essere già occupato.</summary>
+  <p>Un altro socio ha prenotato lo stesso orario un attimo prima di te. La griglia si aggiorna da sola: scegli un altro orario o un altro biliardo.</p></details>
+<details class="faq"><summary>Non trovo il mio avversario tra i suggerimenti.</summary>
+  <p>Forse non è ancora registrato: scrivi comunque il suo nome e spunta <b>«Non è socio»</b>.</p></details>
+<details class="faq"><summary>«Hai già una partita in quell'orario».</summary>
+  <p>Tu (o il tuo avversario) avete già un'altra prenotazione che si sovrappone. Controlla la griglia: le tue hanno il bordo azzurro.</p></details>
+<details class="faq"><summary>Non riesco più a spostare la mia prenotazione.</summary>
+  <p>Una partita già iniziata non si può più spostare né allungare. Puoi solo annullarla, oppure prenotare un'altra mezz'ora subito dopo.</p></details>
+<details class="faq"><summary>Ho detto «Gioco io» ma non posso più venire.</summary>
+  <p>Avvisa il socio che aveva chiesto l'avversario: può annullare lui la prenotazione, oppure può farlo il direttivo.</p></details>
+<details class="faq"><summary>La griglia non si aggiorna o vedo dati vecchi.</summary>
+  <p>Controlla di essere collegato a internet e ricarica la pagina. Se tieni l'app aperta in molte schede del browser, chiudi quelle che non usi.</p></details>
+<details class="faq"><summary>«Utenza sospesa: contatta il direttivo».</summary>
+  <p>Il direttivo ha sospeso l'utenza: parlane con il direttivo, che può riattivarla.</p></details>
+<a class="su" href="pallino/manuale.html#inizio">↑ Indice</a>
+
+<h2 id="direttivo"><span class="n">10</span>Per il direttivo</h2>
+<ul>
+  <li>Gli amministratori vedono la scheda <b>Admin</b>: in alto le <b>prenotazioni da ospite da confermare</b> (Apri → Conferma o Annulla),
+    poi i nuovi soci da approvare (<b>Approva</b> o <b>Rifiuta</b>), poi l'elenco dei soci.</li>
+  <li>Il badge <b>«nuovo socio»</b> lo assegna l'amministratore: nella scheda del socio scegli fino a quando mostrarlo (vuoto: nessun badge).</li>
+  <li><b>Padrino</b>: il socio vede un avviso quando un nuovo socio cerca un avversario.</li>
+  <li><b>Sospendi</b> impedisce al socio di prenotare; <b>Riattiva</b> lo riabilita.</li>
+  <li>Un amministratore può annullare qualsiasi prenotazione (per esempio per una gara): tocca la prenotazione → <b>«Annulla (amministratore)»</b>.</li>
+  <li>Se il circolo ha messo delle <b>regole per annullare</b>, una prenotazione si annulla o si sposta da soli solo entro un certo tempo
+    dalla prenotazione oppure fino a un certo tempo prima dell'inizio. Dopo compare <b>«Chiedi di annullarla»</b>: il biliardo resta occupato
+    finché il direttivo (o il gestore) non annulla o rifiuta. Le richieste sono nella scheda <b>Admin</b>, in alto.</li>
+  <li>Un giocatore non può essere su due biliardi alla stessa ora: l'app lo controlla anche per i nomi scritti a mano.</li>
+  <li><b>Prenotare per un cliente</b> (al banco o al telefono): tocca lo spazio verde, Avanti, scegli <b>«Per un cliente»</b> e scrivi il nome
+    (telefono e avversario sono facoltativi). Toccando la prenotazione l'amministratore vede anche il telefono.</li>
+  <li><b>Rubrica dei clienti</b>: chi prenota dal banco una volta resta in rubrica. La volta dopo, scrivendo le prime lettere del nome,
+    l'app lo propone e compila da sola il telefono. La rubrica la vedono solo gli amministratori.</li>
+  <li><b>Occupa adesso</b> (accanto a «Liberi alle…»): per chi entra e gioca senza aver prenotato. Scegli per quanto tempo e, se vuoi, il nome;
+    l'app mostra i biliardi liberi da adesso: toccane uno e risulta occupato. Quando la partita finisce prima, tocca la prenotazione →
+    <b>«Libera adesso»</b>: il biliardo torna libero da subito.</li>
+  <li><b>Prenotazioni del giorno</b> (in cima alla scheda Admin): scegli il giorno e vedi l'elenco in ordine di orario, con nomi e telefoni.
+    Nella casella <b>Cerca</b> scrivi un nome o un numero di telefono per trovare subito una prenotazione (per esempio quando un cliente
+    richiama per spostarla). <b>Stampa</b> stampa l'elenco da tenere al banco.</li>
+  <li><b>Conservazione dei dati</b> (in fondo alla scheda Admin): «Togli i nomi dalle prenotazioni vecchie» lascia le prenotazioni per le statistiche
+    ma senza nomi (proposta: dopo 24 mesi, come scritto nell'informativa). «Cancella», nella scheda di un socio uscito, annulla le sue prenotazioni
+    future, toglie il suo nome da quelle passate e cancella la scheda; poi elimina anche la sua utenza nella console Firebase → Authentication.</li>
+</ul>
+<a class="su" href="pallino/manuale.html#inizio">↑ Indice</a>
+
+<h2 id="impostazioni"><span class="n">11</span>Impostazioni del circolo</h2>
+<p>Gli amministratori vedono anche la scheda <b>Impostazioni</b>. Le modifiche valgono per tutti appena tocchi <b>Salva</b>
+  (gli altri le vedono entro un minuto).</p>
+<ul>
+  <li><b>Nome del circolo</b>: compare in alto, nel titolo della pagina e nell'informativa privacy.</li>
+  <li><b>Logo</b>: «Carica il logo del circolo» (meglio un'immagine quadrata con sfondo trasparente); si salva subito.
+    «Usa il logo di Pallino» torna al logo predefinito.</li>
+  <li><b>Colore principale</b>: pulsanti, scheda attiva, selezione nella griglia.</li>
+  <li><b>Chi prenota</b>:
+    <ul>
+      <li><b>Circolo con soci</b>: prenotano i soci registrati, l'iscrizione la approva il direttivo; gli ospiti scrivono i nomi;</li>
+      <li><b>Locale aperto</b>: prenota chiunque con nome e telefono; chi vuole si registra da solo (senza approvazione) e può cercare un avversario.
+        Nell'app «soci» diventa «clienti» e «direttivo» diventa «gestore»;</li>
+      <li><b>Solo dal banco</b>: i clienti vedono cosa è libero, prenotano solo gli amministratori («Per un cliente»).</li>
+    </ul>
+    Sotto scegli se le prenotazioni di chi non è registrato <b>valgono subito</b> o <b>le conferma il gestore</b>, e se mettere le
+    <b>regole per annullare e spostare</b>: da soli entro tanti minuti dalla prenotazione <i>oppure</i> fino a tanti minuti prima dell'inizio
+    (basta una delle due); fuori da questi tempi si può solo chiedere al gestore.</li>
+  <li><b>Numero di biliardi</b>: da 1 a 12. Se lo riduci, le prenotazioni già fatte sui biliardi tolti restano ma non si vedono più: annullale prima.</li>
+  <li><b>Specialità e nome di ogni biliardo</b>: Birilli, Pool o Boccette, e se vuoi un nome (per esempio «Pool 1»; vuoto = «Biliardo» e il numero).
+    Nella griglia ogni specialità ha la sua scheda, con al massimo 6 biliardi per pagina. Due biliardi non possono avere lo stesso nome.</li>
+  <li><b>Orari e prenotazioni</b>: per ogni giorno della settimana una o più <b>fasce</b>. In ogni fascia le partite possono
+    <b>iniziare</b> dalle… alle… e devono <b>finire</b> entro l'ora indicata. Un giorno senza fasce è chiuso.
+    «Copia su tutti i giorni» ripete gli orari di quel giorno su tutta la settimana.</li>
+  <li>Per ogni fascia scegli <b>da quando si prenota</b>:
+    <ul>
+      <li><b>sempre</b>: fino a un certo numero di giorni prima (lo scegli sopra, da 1 a 14);</li>
+      <li><b>dalla mezzanotte del giorno stesso</b>;</li>
+      <li><b>da un'ora precisa</b>: per esempio dalle 21:00 di 1 giorno prima (la sera prima) o dalle 09:00 di 0 giorni prima (la mattina stessa).</li>
+    </ul></li>
+  <li>Le regole del database controllano gli stessi orari: una prenotazione fuori orario viene rifiutata anche se qualcuno prova a forzarla.</li>
+  <li>Cambiare gli orari non tocca le prenotazioni già fatte.</li>
+</ul>
+<a class="su" href="pallino/manuale.html#inizio">↑ Indice</a>
+
+<h2 id="novita"><span class="n">12</span>Novità</h2>
+<ul>
+  <li><b>18 dicembre 2026</b> — Ogni circolo ha il <b>suo indirizzo</b> (per esempio <b>prenota.pallino.org/nome-del-circolo/</b>)
+    e la sua app da installare sul telefono, con il nome del circolo.</li>
+  <li><b>18 dicembre 2026</b> — Per chi prenota al telefono: <b>rubrica dei clienti</b>, <b>Occupa adesso</b> e <b>Libera adesso</b>,
+    <b>elenco delle prenotazioni del giorno</b> con ricerca e stampa. Le <b>statistiche</b> le vede il gestore, che decide se mostrarle a tutti
+    in forma riassunta.</li>
+  <li><b>17 dicembre 2026</b> — <b>Regole per annullare e spostare</b>, con le richieste di annullamento al gestore;
+    un giocatore non può prenotare due biliardi alla stessa ora.</li>
+  <li><b>17 dicembre 2026</b> — <b>Chi prenota</b> si sceglie nelle Impostazioni: circolo con soci, locale aperto (nome e telefono, iscrizione
+    libera) o solo dal banco; le prenotazioni di chi non è registrato possono valere subito. Gli amministratori prenotano
+    <b>per un cliente</b>.</li>
+  <li><b>17 dicembre 2026</b> — Biliardi di <b>specialità diverse</b> (birilli, pool, boccette) con un nome a scelta, una scheda per specialità
+    e al massimo 6 biliardi per pagina; nuovo pulsante <b>Chi è libero alle…</b>.</li>
+  <li><b>Dicembre 2026</b> — Prima versione di <b>Pallino Prenota</b>.</li>
+</ul>
+<a class="su" href="pallino/manuale.html#inizio">↑ Indice</a>
+</main>
+<script src="js/config.js?v=2026121802"></script>
+<script src="js/pagine.js?v=2026121802"></script>
+</body>
+</html>

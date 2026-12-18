@@ -10,6 +10,7 @@
   let c = null, logo = null;
   try{ c = JSON.parse(localStorage.getItem(KEY + "config") || "null"); logo = localStorage.getItem(KEY + "logo"); }catch(e){}
   metti(c, logo);
+  if(!FIREBASE || (typeof window !== "undefined" && window.DEMO)) return;     /* pagina generica o demo: niente database */
   const leggi = p => fetch(FIREBASE.databaseURL + "/" + p + ".json").then(r => r.ok ? r.json() : null).catch(() => null);
   Promise.all([leggi("config"), leggi("logo")]).then(([c2, l2]) => { if(c2 || l2) metti(c2, l2); });
 })();
