@@ -1,0 +1,7 @@
+# Elenco dei circoli e dei loro progetti Firebase: resta solo sul PC (il repository e il sito sono pubblici)
+.firebaserc
+# Copie di sicurezza e registro delle pubblicazioni delle regole
+regole_pubblicate/
+*.bak
+# Log della Firebase CLI
+firebase-debug.log

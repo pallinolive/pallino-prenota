@@ -17,7 +17,7 @@ Ha in comune con loro solo lo stack (sito statico, JavaScript classico, Firebase
 | Database | Realtime Database `https://pallino-prenota-default-rtdb.europe-west1.firebasedatabase.app` |
 | Accesso | Authentication email/password, registrazione aperta **con approvazione**; provider **Anonimo** per gli ospiti |
 | Domini autorizzati | `prenota.pallino.org` (oltre ai tre predefiniti di Firebase); tutti gli indirizzi `*.github.io` usati in passato si tolgono |
-| Regole | `regole_database.json`: si incollano e si pubblicano **a mano** nella console (Realtime Database → Regole), dopo averne salvata una copia `.bak` |
+| Regole | `regole_database.json`: dal 18/12/2026 si pubblicano con `strumenti/pubblica_regole.ps1` su tutti i circoli (vedi «Un progetto Firebase per circolo»); a mano nella console solo in emergenza, dopo una copia `.bak` |
 
 ## File
 
@@ -41,6 +41,10 @@ js/soci.js               profilo e gestione soci (admin)
 js/avvio.js              accesso, registrazione, schede, avvio
 js/statistiche.js        scheda Statistiche: calcolo e grafici, esportazione CSV (apriStatistiche() all'apertura della scheda)
 regole_database.json     regole di sicurezza del database
+firebase.json            per la Firebase CLI: dice che le regole del database sono in regole_database.json
+.firebaserc.esempio      modello dell'elenco dei circoli; il vero .firebaserc (alias → progetto) sta solo sul PC, mai nel repository
+.gitignore               tiene fuori dal repository .firebaserc, regole_pubblicate/ e i .bak
+strumenti/pubblica_regole.ps1  pubblica le regole su tutti i circoli (o su quelli indicati), con copia di sicurezza e registro
 img/                     logo predefinito pallino-prenota.svg (bilia di Pallino in un calendario) e icone dell'app
 demo/index.html          DEMO con un circolo inventato (generata da strumenti/crea_demo.py: non modificarla a mano)
 demo/aurora.png          logo del circolo inventato «Circolo Biliardo Aurora» (lo stesso della demo di Pallino Live)
@@ -143,6 +147,33 @@ stesso browser), la scheda passa a rileggere le prenotazioni ogni 15 secondi (`a
 3. Nella console, Realtime Database → Dati → `soci` → il tuo UID: cambia `stato` in `attivo` e `ruolo` in `admin`.
 4. Ricarica l'app: compaiono le schede **Admin** (da cui approvi gli altri) e **Impostazioni**: salva la configurazione del circolo.
 
+## Un progetto Firebase per circolo (decisione del 18/12/2026)
+
+Ogni circolo cliente ha il **suo** progetto Firebase, di **proprietà del circolo** (account Google intestato al locale, con
+telefono e mail di recupero del gestore; credenziali consegnate al gestore, mai tenute da Enrico). Enrico resta
+**collaboratore** (ruolo Editor, o almeno «Firebase Realtime Database Admin») per pubblicare le regole e dare assistenza.
+Enrico è responsabile del trattamento (art. 28 GDPR): accordo scritto con ogni circolo, compreso cosa succede ai dati e
+all'accesso di Enrico se il rapporto finisce. Il progetto si può creare sull'account di Enrico e poi passare al circolo
+(aggiungere il circolo come Proprietario, poi togliersi o scendere a Editor): i dati non si spostano.
+
+- **Codice**: uno solo per tutti (GitHub Pages); una nuova versione arriva a tutti i circoli insieme.
+  *Ancora da fare*: oggi `js/config.js` punta a un solo progetto (`pallino-prenota`); serve la scelta della configurazione
+  Firebase per circolo (sottodominio o parametro).
+- **Regole**: un solo file, pubblicato su tutti i progetti con la Firebase CLI dal PC:
+  1. una volta sola: `npm install -g firebase-tools`, poi `firebase login` con l'account di Enrico;
+  2. copia `.firebaserc.esempio` in `.firebaserc` e scrivi un alias per circolo (`"alias": "id-progetto"`);
+  3. dalla cartella dell'app: `powershell -ExecutionPolicy Bypass -File strumenti\pubblica_regole.ps1`
+     (`-Circoli a,b` per sceglierne alcuni, `-Prova` per fare solo i controlli e le copie). Per ogni circolo lo script salva
+     le regole già pubblicate in `regole_pubblicate\<alias>\<data>_prima.json` (se non ci riesce salta il circolo),
+     pubblica e scrive l'esito in `regole_pubblicate\registro.csv` (con l'md5 delle regole: è l'inventario delle versioni).
+- **Ordine dei rilasci**: se una versione dell'app ha bisogno di regole nuove, prima le regole su tutti i circoli, poi il codice.
+  Regole e dati sempre **compatibili all'indietro** (campi nuovi facoltativi); le migrazioni di dati vanno fatte circolo per
+  circolo, quindi si evitano.
+- **Una volta per circolo, a mano** (checklist dell'attivazione): Realtime Database in europe-west1, accesso Email/password
+  e Anonimo, dominio autorizzato, nome del progetto e mittente delle email, prima utenza admin (vedi «Prima messa in funzione»).
+- Se un circolo toglie l'accesso a Enrico, le sue regole restano indietro e le versioni nuove dell'app potrebbero non funzionare:
+  va scritto nell'accordo.
+
 ## Prove
 
 Le regole non si possono provare con l'emulatore di Firebase da qui (download bloccato): dal 13/12/2026 si provano valutando
@@ -196,6 +227,9 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-18 (6)** — **Un progetto Firebase per circolo**: aggiunti `firebase.json`, `.firebaserc.esempio`, `.gitignore` e
+  `strumenti/pubblica_regole.ps1` per pubblicare le regole su tutti i circoli con la Firebase CLI (copia di sicurezza e registro).
+  App, regole e `?v=` invariati.
 - **2026-12-18 (5)** — **Prenotazioni al telefono e al banco**. **Rubrica**: nodo `rubrica/<chiave>` = `{nome, tel?, ultima, volte}`
   (chiave = nome in minuscolo con trattini), scritta a ogni prenotazione «per un cliente» o «Occupa adesso»; `<datalist>` sul nome
   del cliente, il telefono si compila da solo; «Togli i nomi» toglie anche i clienti con `ultima` più vecchia. **Occupa adesso**
