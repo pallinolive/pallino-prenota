@@ -1,6 +1,6 @@
 /* Pallino Prenota · avvio.js — Accesso, registrazione, schede e avvio dell'app */
 
-function mostra(id){ ["accesso", "completa", "attesa", "app"].forEach(s => $("#" + s).hidden = s !== id); }
+function mostra(id){ ["accesso", "completa", "attesa", "app"].forEach(s => $("#" + s).hidden = s !== id); $("#apri-info").hidden = id !== "app"; }
 
 /* ================= accesso e registrazione ================= */
 $$(".scegli-accesso button").forEach(b => b.addEventListener("click", () => {

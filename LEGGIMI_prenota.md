@@ -239,6 +239,14 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-18 (8)** — **Schermata Prenota ripulita** (`?v=2026121803`). Tolti dalla schermata gli orari del giorno
+  (`#regole-giorno`): ora stanno nella finestra **«i»** in testata (`#apri-info` → `#dlg-info`, `apriInfo()` in `griglia.js`), con
+  tutta la settimana e i giorni consecutivi uguali raggruppati («Martedì – Venerdì»). Il suggerimento «Tocca uno spazio verde»
+  (`#avviso-tocca`) si chiude con la × e sparisce da solo al primo tocco su uno spazio libero; resta chiuso grazie alla chiave del
+  browser `<KEY>suggerimento_visto`. **Liberi alle…** (prima «Chi è libero alle…», stesso `#apri-liberi`) e **Occupa adesso** sono in
+  `.barra-griglia` accanto alle schede dei biliardi; la **legenda** è sotto la griglia. Nei giorni di chiusura si vede solo l'avviso.
+  Regole del database **invariate**. `prova_app.js`: controlli nuovi e un solo `now` per scrittura nel Firebase finto (prima un
+  millisecondo di scarto tra segnaposto e regola poteva far fallire `richiestaAnnullo == now`).
 - **2026-12-18 (7)** — **Una cartella per circolo**: `prenota.pallino.org/<circolo>/` con `window.CIRCOLO` (dati Firebase del
   circolo), manifest proprio e manuale e informativa del circolo, generati da `strumenti/crea_circoli.py` a partire da
   `circoli.json` e dai modelli. `index.html` → `app.html` (modello); nuova pagina iniziale `index.html`; tolti

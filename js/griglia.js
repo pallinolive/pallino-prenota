@@ -50,8 +50,7 @@ function disegnaGriglia(){
   const data = S.giorno, lista = prenDi(data), ora = Date.now();
   disegnaGiorni();
   disegnaGruppi();
-  $("#avviso-tocca").innerHTML = puoPrenotare() ? "Tocca uno spazio <b>verde</b>: si prenotano 2 ore, poi puoi allungare, accorciare o spostare."
-    : "Gli spazi <b>verdi</b> sono liberi. Per prenotare rivolgiti al banco o telefona al locale.";
+  disegnaSuggerimento();
   disegnaAvvisoConfig();
 
   /* avviso per i padrini: nuovi soci che cercano un avversario */
@@ -63,12 +62,10 @@ function disegnaGriglia(){
     : `${nuovi.length} ${P().nuovi} cercano un avversario: guarda «Avversari».`;
 
   const g = $("#griglia"), fs = fasceDi(data);
-  $("#regole-giorno").innerHTML = fs.length
-    ? fs.map(f => `Partite che iniziano <b>dalle ${hhmm(f.da)} alle ${hhmm(f.al)}</b>${f.fine < 1440 ? ` (fine entro le ${hhmm(f.fine)})` : ""}: si prenotano ${testoApertura(f)}.`).join("<br>")
-    : "";
   $("#chiuso").hidden = !!fs.length;
   $("#chiuso").textContent = `${NomeGiorno(data)} il circolo è chiuso: non ci sono orari prenotabili.`;
   g.hidden = !fs.length;
+  $(".barra-griglia").hidden = $(".legenda").hidden = !fs.length;   /* giorno di chiusura: solo l'avviso */
   if(!fs.length){ g.innerHTML = ""; aggiornaSel(); return; }
   const righe = [], primo = PRIMO(data);
   for(let m = primo; m < CHIUDE(data); m += STEP()) righe.push(m);
@@ -125,6 +122,46 @@ $("#griglia").addEventListener("click", e => {
 /* minuto di una cella non prenotabile, dalla sua riga nella griglia */
 function minutiCella(c){ const r = parseInt(c.style.gridRow, 10); return PRIMO(S.giorno) + (r - 2) * STEP(); }
 
+/* ================= suggerimento per chi inizia =================
+   «Tocca uno spazio verde…» si vede finché la persona non prenota la prima volta o lo chiude con la ×
+   (ricordato nel browser): chi usa già l'app non lo vede più. Orari e regole stanno nella finestra «i». */
+const SUGG = () => KEY + "suggerimento_visto";
+function suggerimentoVisto(){ try{ return localStorage.getItem(SUGG()) === "1"; }catch(e){ return false; } }
+function nascondiSuggerimento(){ try{ localStorage.setItem(SUGG(), "1"); }catch(e){} $("#avviso-tocca").hidden = true; }
+function disegnaSuggerimento(){
+  $("#avviso-tocca").hidden = suggerimentoVisto();
+  $("#avviso-tocca-testo").innerHTML = puoPrenotare() ? "Tocca uno spazio <b>verde</b> per prenotare: poi puoi allungare, accorciare o spostare."
+    : "Gli spazi <b>verdi</b> sono liberi. Per prenotare rivolgiti al banco o telefona al locale.";
+}
+$("#chiudi-tocca").addEventListener("click", nascondiSuggerimento);
+
+/* ================= orari e regole (finestra «i») ================= */
+const NOMI_SETT = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
+function apriInfo(){
+  const oggi = giornoSett(S.oggi);
+  /* giorni consecutivi con gli stessi orari in una riga sola (per esempio «Lunedì – Venerdì») */
+  const righe = [];
+  NOMI_SETT.forEach((n, g) => {
+    const fs = fasceSett(g), firma = fs.map(f => Object.keys(f).filter(k => k !== "id").sort().map(k => k + "=" + f[k]).join()).join("|"), ultima = righe[righe.length - 1];
+    if(ultima && ultima.firma === firma){ ultima.a = g; return; }
+    righe.push({da: g, a: g, fs, firma});
+  });
+  let h = `<p class="meta">Orari in cui possono iniziare le partite:</p><table class="orari"><tbody>` + righe.map(r => {
+    const cosa = r.fs.length ? r.fs.map(f => `<div><b>${hhmm(f.da)}–${hhmm(f.al)}</b><span class="meta">${f.fine < 1440 ? `fine entro le ${hhmm(f.fine)} · ` : ""}si prenota ${testoApertura(f)}</span></div>`).join("")
+      : `<span class="meta">chiuso</span>`;
+    const nome = r.da === r.a ? NOMI_SETT[r.da] : `${NOMI_SETT[r.da]}${r.a - r.da > 1 ? " –" : " e"}<br>${NOMI_SETT[r.a]}`;
+    return `<tr class="${oggi >= r.da && oggi <= r.a ? "oggi" : ""}"><th>${nome}</th><td>${cosa}</td></tr>`;
+  }).join("") + `</tbody></table>`;
+  h += puoPrenotare()
+    ? `<p>Tocca uno spazio <b>verde</b>: si prenotano ${testoDurata(SALA.durata)}, poi puoi allungare o accorciare (da ${testoDurata(SALA.durataMin)} a ${testoDurata(SALA.durataMax)}) e spostare.</p>`
+    : `<p>Per prenotare rivolgiti al banco o telefona al locale.</p>`;
+  h += `<p class="meta">Uno spazio a righe non è ancora prenotabile: toccalo e l'app ti dice da quando.</p>`;
+  $("#info-corpo").innerHTML = h;
+  $("#dlg-info").showModal();
+}
+$("#apri-info").addEventListener("click", apriInfo);
+$("#info-chiudi").addEventListener("click", () => $("#dlg-info").close());
+
 /* pulsanti dei giorni: oggi, domani e i successivi già (o presto) prenotabili */
 function disegnaGiorni(){
   const box = $("#scegli-giorno"), firma = S.giorni.join() + "|" + S.giorno;
@@ -160,7 +197,7 @@ $("#scegli-tavoli").addEventListener("click", e => {
   disegnaGriglia();
 });
 
-/* ================= chi è libero alle… ================= */
+/* ================= biliardi liberi alle… ================= */
 /* biliardi liberi alle "min" del giorno "data" e fino a quando (al più fino alla fine della fascia) */
 function liberiAlle(data, min){
   const f = fasciaDi(data, min);
@@ -284,6 +321,7 @@ function nuovaSelezione(tavolo, min){
   const fine = (fasciaDi(S.giorno, min) || {fine: CHIUDE(S.giorno)}).fine;
   while(d < SALA.durata && min + d + STEP() <= fine && !occupato(lista, tavolo, min, min + d + STEP())) d += STEP();
   S.sel = {data: S.giorno, tavolo, min, durata: d, id: null};
+  if(!suggerimentoVisto()) nascondiSuggerimento();   /* ha capito come si fa */
   disegnaGriglia();
 }
 function modificaSelezione(n){ if(!erroreSel(n)){ S.sel = n; disegnaGriglia(); } else toast(erroreSel(n)); }

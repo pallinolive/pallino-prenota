@@ -48,12 +48,15 @@ function set(p, val){
   ks.slice(0, -1).forEach(k => { if(n[k] == null || typeof n[k] !== "object") n[k] = {}; n = n[k]; });
   if(val === null) delete n[ks[ks.length - 1]]; else n[ks[ks.length - 1]] = val;
 }
-const ora = v => JSON.parse(JSON.stringify(v, (k, x) => x && x[".sv"] === "timestamp" ? Date.now() : x));
+/* come il vero Firebase: un solo "now" per tutta la scrittura (segnaposto timestamp e regole), altrimenti un millisecondo di differenza fa fallire «== now» */
+let ADESSO = 0;
+const ora = v => JSON.parse(JSON.stringify(v, (k, x) => x && x[".sv"] === "timestamp" ? ADESSO : x));
 const rifiuti = [];
 /* chi è collegato nel Firebase finto: l'amministratore (accesso con email) o un ospite anonimo */
 let AUTH = {uid: "admin1", provider: "password"};
 function patch(body, uid){
   uid = AUTH.uid;
+  ADESSO = Date.now();
   body = ora(body);
   const prima = JSON.parse(JSON.stringify(DB));
   const gruppi = {};
@@ -81,7 +84,7 @@ function patch(body, uid){
     for(const [c, v] of Object.entries(campi)) if(c){ if(v === null) delete nuovo[c]; else nuovo[c] = v; }
     metti(dopo, k, nuovo);
     const [, $data, $id] = k.split("/");
-    const ok = valuta(WRITE, {root: new Snap(prima), newData: new Snap(dopo).child(k), data: new Snap(vecchio), auth: AUTH, now: Date.now(), $data, $id});
+    const ok = valuta(WRITE, {root: new Snap(prima), newData: new Snap(dopo).child(k), data: new Snap(vecchio), auth: AUTH, now: ADESSO, $data, $id});
     if(!ok) return "regole: rifiutata " + k + " " + JSON.stringify(nuovo);
   }
   for(const [p, v] of Object.entries(body)) set(p, v);
@@ -183,7 +186,16 @@ function query(v, url){
   await foto("04-prenota-oggi");
   // domani lunedì 14: fascia 15–22 dalle 9 dello stesso giorno → non ancora prenotabile; mattino dalle 21 di oggi
   await page.click("#scegli-giorno button:nth-child(2)");
-  passo(/dalle 15:00/.test(await page.textContent("#regole-giorno")), "lunedì: fascia del pomeriggio dalle 15 (" + (await page.textContent("#regole-giorno")).replace(/\s+/g, " ").slice(0, 140) + "…)");
+  // schermata pulita: niente orari sopra la griglia, legenda sotto, suggerimento finché non si prenota
+  passo(!(await page.$("#regole-giorno")), "orari non più sopra la griglia");
+  passo(await page.$eval(".legenda", l => !!(document.querySelector("#griglia").compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)), "legenda sotto la griglia");
+  passo(await page.isVisible("#avviso-tocca"), "suggerimento «Tocca uno spazio verde» visibile la prima volta");
+  // orari e regole nella finestra «i»
+  await page.click("#apri-info");
+  const info = (await page.textContent("#info-corpo")).replace(/\s+/g, " ");
+  passo(/15:00–22:00/.test(info) && /Domenica/.test(info), "finestra «i»: orari della settimana (" + info.slice(0, 140) + "…)");
+  await foto("05a-info-orari");
+  await page.click("#info-chiudi");
   passo((await page.$$("#griglia .intest")).length === 6, "5 colonne di biliardi + intestazione");
   await foto("05-prenota-domani");
   // sabato 19: «sempre» per la fascia del mattino → prenotabile già oggi
@@ -193,6 +205,8 @@ function query(v, url){
   passo(libere.length > 0, `sabato: ${libere.length} caselle già prenotabili (fascia «sempre»)`);
   await page.click('#griglia .cella.libera[data-t="2"][data-m="600"]');
   await page.waitForSelector("#barra-sel:not([hidden])");
+  passo(!(await page.isVisible("#avviso-tocca")), "il suggerimento sparisce al primo tocco su uno spazio verde");
+  passo(await page.evaluate(() => localStorage.getItem(KEY + "suggerimento_visto")) === "1", "…e non torna più (ricordato nel browser)");
   await foto("06-selezione");
   await page.click("#sel-avanti");
   await page.check('#form-prenota [name=modo][value=solo]');
