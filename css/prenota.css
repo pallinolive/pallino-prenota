@@ -249,6 +249,7 @@ table.orari tr.oggi th{color:var(--gold)}
 .prenota{display:flex;flex-direction:column}
 .pren-lato,.pren-centro{display:contents}
 #avviso-config{order:0}
+.scelta-tavoli{order:1}
 #scegli-giorno{order:1}
 #avviso-tocca,#chiuso{order:2}
 .barra-griglia{order:3}
@@ -260,21 +261,27 @@ table.orari tr.oggi th{color:var(--gold)}
   .prenota{display:grid;grid-template-columns:232px minmax(0,1fr);gap:24px;align-items:start}
   .pren-lato{display:flex;flex-direction:column;gap:8px;position:sticky;top:64px;max-height:calc(100vh - 76px);overflow-y:auto;padding-right:2px}
   .lato-titolo{display:block;font-family:var(--fh);font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:6px 2px 0}
-  .barra-griglia:has(> #scegli-tavoli[hidden]) > .lato-titolo{display:none}
   .pren-centro{display:block}
+  .pren-lato > *,.pren-lato > #scegli-giorno{order:0}
   .pren-centro > .avviso{margin-top:0;margin-bottom:10px}
   /* giorni in elenco verticale: «Oggi … sab 19 dic» */
   #scegli-giorno{flex-direction:column;gap:6px;margin:0;padding:0;overflow:visible}
   #scegli-giorno button{flex:none;display:flex;align-items:baseline;justify-content:space-between;gap:8px;text-align:left;padding:7px 12px;min-width:0}
   #scegli-giorno button small{display:inline;font-size:15px}
   #scegli-giorno button.attivo{box-shadow:inset 3px 0 0 var(--home)}
-  /* schede dei biliardi e comandi uno sotto l'altro */
+  /* schede dei biliardi (in cima) e comandi uno sotto l'altro */
+  .scelta-tavoli{display:flex;flex-direction:column;gap:8px}
+  .scelta-tavoli .scegli-tavoli{flex-direction:column;flex:none;gap:6px}
+  .scelta-tavoli .scegli-tavoli button{flex:none;text-align:left;padding:7px 12px}
   .barra-griglia{flex-direction:column;align-items:stretch;margin:0;gap:6px}
-  .barra-griglia .scegli-tavoli{flex-direction:column;flex:none;gap:6px}
-  .barra-griglia .scegli-tavoli button{flex:none;text-align:left;padding:7px 12px}
   .azioni-griglia{flex-direction:column;margin:8px 0 0;gap:6px}
   .azioni-griglia .btn{justify-content:center}
   .legenda{flex-direction:column;gap:4px;margin:10px 2px 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
   /* più spazio in larghezza: nomi e orari delle prenotazioni un po' più grandi */
   #griglia .pren,#griglia .pren .fascia{font-size:15px}
+}
+/* telefono: schede dei biliardi in cima, comandi da soli a destra sopra la griglia */
+@media (max-width:999px){
+  .scelta-tavoli .scegli-tavoli{margin:0 0 10px}
+  .barra-griglia{justify-content:flex-end}
 }

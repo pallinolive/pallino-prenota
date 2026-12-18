@@ -239,6 +239,9 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-19 (3)** — Schede dei biliardi (`#scelta-tavoli`, con il titolo) **in cima**, sul telefono e sul PC, nascoste quando
+  `gruppiTavoli()` ha un solo gruppo (un solo tipo di biliardo e non più di 6). `.barra-griglia` contiene ora solo
+  Liberi alle… e Occupa adesso. `?v=2026121903`.
 - **2026-12-19 (2)** — **Prenota sul PC** (`?v=2026121902`): da 1000 px la scheda Prenota diventa a due colonne
   (`.prenota` = griglia CSS 232 px + resto): a sinistra `.pren-lato` (giorni in elenco verticale, schede dei biliardi, Liberi alle…,
   Occupa adesso, legenda; fissa con `position:sticky` e scorrevole se lo schermo è basso), a destra `.pren-centro` (avvisi e griglia).

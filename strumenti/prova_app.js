@@ -188,6 +188,7 @@ function query(v, url){
   await page.click("#scegli-giorno button:nth-child(2)");
   // schermata pulita: niente orari sopra la griglia, legenda sotto, suggerimento finché non si prenota
   passo(!(await page.$("#regole-giorno")), "orari non più sopra la griglia");
+  passo(!(await page.isVisible("#scelta-tavoli")), "un solo tipo di biliardo: nessuna scheda Birilli/Pool");
   passo(await page.evaluate(() => document.querySelector(".legenda").getBoundingClientRect().top >= document.querySelector("#griglia").getBoundingClientRect().bottom), "telefono: legenda sotto la griglia");
   passo(await page.isVisible("#avviso-tocca"), "suggerimento «Tocca uno spazio verde» visibile la prima volta");
   // orari e regole nella finestra «i»
@@ -436,6 +437,7 @@ function query(v, url){
   await foto("08-desktop-sabato");
   const lay = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect();
     return {giorni: r("#scegli-giorno"), griglia: r("#griglia"), wrap: r("#tab-oggi")}; });
+  passo(await page.evaluate(() => document.querySelector("#scelta-tavoli").getBoundingClientRect().bottom <= document.querySelector("#scegli-giorno").getBoundingClientRect().top), "PC: schede dei biliardi in cima, sopra i giorni");
   passo(lay.giorni.right < lay.griglia.left && lay.giorni.height > lay.giorni.width, "PC: giorni in colonna a sinistra della griglia");
   passo(lay.wrap.width > 1100, `PC: la schermata Prenota usa la larghezza (${Math.round(lay.wrap.width)} px)`);
   await page.click(`#scegli-giorno button:nth-child(1)`);

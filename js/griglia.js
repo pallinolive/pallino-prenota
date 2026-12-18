@@ -176,7 +176,7 @@ $("#scegli-giorno").addEventListener("click", e => {
 /* schede sopra la griglia: una per specialità (Birilli, Pool, Boccette) e pagine da PER_PAGINA biliardi */
 function disegnaGruppi(){
   const box = $("#scegli-tavoli"), g = gruppiTavoli(), att = gruppoAttuale();
-  box.hidden = g.length <= 1;
+  $("#scelta-tavoli").hidden = g.length <= 1;
   const firma = g.map(x => x.id + x.etichetta).join() + "|" + att.id;
   if(box.dataset.firma === firma) return;
   box.dataset.firma = firma;
