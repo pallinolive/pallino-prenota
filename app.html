@@ -18,8 +18,8 @@
 <meta name="apple-mobile-web-app-title" content="Pallino Prenota">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Oswald:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/prenota.css?v=2026121901">
-<link rel="stylesheet" href="css/statistiche.css?v=2026121901">
+<link rel="stylesheet" href="css/prenota.css?v=2026121902">
+<link rel="stylesheet" href="css/statistiche.css?v=2026121902">
 </head>
 <body>
 <header class="testata">
@@ -115,31 +115,39 @@
   </nav>
 
   <main class="wrap">
-    <section id="tab-oggi" class="tab">
-      <p id="avviso-config" class="avviso chiuso" hidden></p>
-      <div id="scegli-giorno" class="scegli-giorno"></div>
-      <!-- suggerimento per chi è alle prime armi: sparisce con la prima prenotazione o con la × -->
-      <p class="avviso suggerimento" id="avviso-tocca" hidden><span id="avviso-tocca-testo"></span>
-        <button class="chiudi-avviso" type="button" id="chiudi-tocca" aria-label="Ho capito, non mostrarlo più">×</button></p>
-      <p id="chiuso" class="avviso chiuso" hidden></p>
-      <!-- schede dei biliardi (una per specialità, pagine da 6; nascoste se ce n'è una sola) e comandi della griglia -->
-      <div class="barra-griglia">
-        <div id="scegli-tavoli" class="scegli-giorno scegli-tavoli" hidden></div>
-        <div class="azioni-griglia">
-          <button class="btn piccolo" type="button" id="apri-liberi" title="Quali biliardi sono liberi a una certa ora"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg> Liberi alle…</button>
-          <button class="btn piccolo" type="button" id="occupa-adesso" data-solo-admin hidden>Occupa adesso</button>
+    <!-- Sul telefono una colonna sola (l'ordine lo dà il CSS); sul PC, a sinistra giorni, schede dei biliardi, comandi e
+         legenda, a destra avvisi e griglia a tutta larghezza. -->
+    <section id="tab-oggi" class="tab prenota">
+      <div class="pren-lato">
+        <div class="lato-titolo">Giorno</div>
+        <div id="scegli-giorno" class="scegli-giorno"></div>
+        <!-- schede dei biliardi (una per specialità, pagine da 6; nascoste se ce n'è una sola) e comandi della griglia -->
+        <div class="barra-griglia">
+          <div class="lato-titolo">Biliardi</div>
+          <div id="scegli-tavoli" class="scegli-giorno scegli-tavoli" hidden></div>
+          <div class="azioni-griglia">
+            <button class="btn piccolo" type="button" id="apri-liberi" title="Quali biliardi sono liberi a una certa ora"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg> Liberi alle…</button>
+            <button class="btn piccolo" type="button" id="occupa-adesso" data-solo-admin hidden>Occupa adesso</button>
+          </div>
+        </div>
+        <div class="legenda">
+          <span class="lg libera">Libero</span>
+          <span class="lg passata">Libero, orario passato</span>
+          <span class="lg presto">Non ancora prenotabile</span>
+          <span class="lg chiusa">Chiuso</span>
+          <span class="lg aperta">Cerca avversario</span>
+          <span class="lg confermata">Prenotato</span>
+          <span class="lg da_confermare">Da confermare</span>
+          <span class="lg mia">La tua</span>
         </div>
       </div>
-      <div id="griglia"></div>
-      <div class="legenda">
-        <span class="lg libera">Libero</span>
-        <span class="lg passata">Libero, orario passato</span>
-        <span class="lg presto">Non ancora prenotabile</span>
-        <span class="lg chiusa">Chiuso</span>
-        <span class="lg aperta">Cerca avversario</span>
-        <span class="lg confermata">Prenotato</span>
-        <span class="lg da_confermare">Da confermare</span>
-        <span class="lg mia">La tua</span>
+      <div class="pren-centro">
+        <p id="avviso-config" class="avviso chiuso" hidden></p>
+        <!-- suggerimento per chi è alle prime armi: sparisce con la prima prenotazione o con la × -->
+        <p class="avviso suggerimento" id="avviso-tocca" hidden><span id="avviso-tocca-testo"></span>
+          <button class="chiudi-avviso" type="button" id="chiudi-tocca" aria-label="Ho capito, non mostrarlo più">×</button></p>
+        <p id="chiuso" class="avviso chiuso" hidden></p>
+        <div id="griglia"></div>
       </div>
     </section>
 
@@ -406,15 +414,15 @@
 <div id="suggerimento" role="tooltip" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=2026121901"></script>
-<script src="js/util.js?v=2026121901"></script>
-<script src="js/dati.js?v=2026121901"></script>
-<script src="js/impostazioni.js?v=2026121901"></script>
-<script src="js/griglia.js?v=2026121901"></script>
-<script src="js/prenotazione.js?v=2026121901"></script>
-<script src="js/bacheca.js?v=2026121901"></script>
-<script src="js/soci.js?v=2026121901"></script>
-<script src="js/statistiche.js?v=2026121901"></script>
-<script src="js/avvio.js?v=2026121901"></script>
+<script src="js/config.js?v=2026121902"></script>
+<script src="js/util.js?v=2026121902"></script>
+<script src="js/dati.js?v=2026121902"></script>
+<script src="js/impostazioni.js?v=2026121902"></script>
+<script src="js/griglia.js?v=2026121902"></script>
+<script src="js/prenotazione.js?v=2026121902"></script>
+<script src="js/bacheca.js?v=2026121902"></script>
+<script src="js/soci.js?v=2026121902"></script>
+<script src="js/statistiche.js?v=2026121902"></script>
+<script src="js/avvio.js?v=2026121902"></script>
 </body>
 </html>

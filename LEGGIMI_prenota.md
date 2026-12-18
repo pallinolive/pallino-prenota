@@ -239,6 +239,11 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-19 (2)** — **Prenota sul PC** (`?v=2026121902`): da 1000 px la scheda Prenota diventa a due colonne
+  (`.prenota` = griglia CSS 232 px + resto): a sinistra `.pren-lato` (giorni in elenco verticale, schede dei biliardi, Liberi alle…,
+  Occupa adesso, legenda; fissa con `position:sticky` e scorrevole se lo schermo è basso), a destra `.pren-centro` (avvisi e griglia).
+  La `.wrap` si allarga a 1480 px solo quando è aperta la scheda Prenota (`:has`). Sul telefono i due contenitori sono
+  `display:contents` e l'ordine (giorni, avvisi, schede, griglia, legenda) lo dà `order`. Nessun cambiamento ai dati e alle regole.
 - **2026-12-19** — Tolti il riquadro `#avviso-padrini` sopra la griglia e la spunta «Padrino» in Admin (`soci.js`): il
   numero sulla scheda **Avversari** basta. Campo `padrino` e regole del database invariati (dati compatibili). `?v=2026121901`.
   `prova_demo.js`: la prenotazione di prova cerca una casella in cui l'utente della demo è libero (prima falliva in certi giorni).
