@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="Pallino Prenota">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Oswald:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/prenota.css?v=2026121710">
-<link rel="stylesheet" href="css/statistiche.css?v=2026121710">
+<link rel="stylesheet" href="css/prenota.css?v=2026121801">
+<link rel="stylesheet" href="css/statistiche.css?v=2026121801">
 </head>
 <body>
 <header class="testata">
@@ -103,7 +103,7 @@
   <nav>
     <button class="attivo" data-tab="tab-oggi">Prenota</button>
     <button data-tab="tab-bacheca" data-solo-soci>Avversari <span id="conta-bacheca" class="conta" hidden></span></button>
-    <button data-tab="tab-stat" data-solo-soci>Statistiche</button>
+    <button data-tab="tab-stat" id="tab-stat-btn" hidden>Statistiche</button>
     <button data-tab="tab-profilo">Profilo</button>
     <button data-tab="tab-soci" id="tab-soci-btn" data-solo-soci hidden>Admin <span id="conta-soci" class="conta" hidden></span></button>
     <button data-tab="tab-impostazioni" id="tab-imp-btn" data-solo-soci hidden>Impostazioni</button>
@@ -114,7 +114,10 @@
       <p id="avviso-config" class="avviso chiuso" hidden></p>
       <div id="scegli-giorno" class="scegli-giorno"></div>
       <p class="avviso" id="avviso-tocca">Tocca uno spazio <b>verde</b>: si prenotano 2 ore, poi puoi allungare, accorciare o spostare.</p>
-      <button class="btn" type="button" id="apri-liberi">Chi è libero alle…</button>
+      <div class="riga a-capo">
+        <button class="btn" type="button" id="apri-liberi">Chi è libero alle…</button>
+        <button class="btn" type="button" id="occupa-adesso" data-solo-admin hidden>Occupa adesso</button>
+      </div>
       <p id="regole-giorno" class="meta"></p>
       <p id="chiuso" class="avviso chiuso" hidden></p>
       <p id="avviso-padrini" class="avviso padrini" hidden></p>
@@ -213,6 +216,14 @@
     </section>
 
     <section id="tab-soci" class="tab" hidden>
+      <!-- prenotazioni del giorno per il banco: ricerca per nome o telefono, elenco stampabile -->
+      <h2>Prenotazioni</h2>
+      <div class="pannello" id="banco">
+        <div class="riga a-capo"><select id="banco-giorno" aria-label="Giorno"></select>
+          <input id="banco-cerca" type="search" placeholder="Cerca nome o telefono" autocomplete="off" aria-label="Cerca nome o telefono">
+          <button class="btn" type="button" id="banco-stampa">Stampa</button></div>
+        <ul id="banco-elenco" class="schede elenco-banco"></ul>
+      </div>
       <h2 id="titolo-richieste">Richieste di annullamento</h2>
       <ul id="richieste-annullo" class="schede"></ul>
       <h2>Prenotazioni da confermare</h2>
@@ -259,6 +270,8 @@
             prenota il gestore (anche al telefono).</span></label>
           <label class="in-riga">Le prenotazioni di chi non è registrato <select name="conferma">
             <option value="gestore">le conferma il gestore</option><option value="subito">valgono subito</option></select></label>
+          <label class="in-riga">Statistiche <select name="statistiche">
+            <option value="gestore">le vede solo il gestore</option><option value="pubblico">le vedono tutti (senza nomi)</option></select></label>
           <label class="spunta"><input type="checkbox" name="annullaRegole"> <span><b>Regole per annullare e spostare</b>: fuori da questi tempi
             si può solo chiedere al <span data-p="direttivo">direttivo</span>, che conferma o rifiuta</span></label>
           <div id="imp-regole-annullo" class="colonna">
@@ -316,7 +329,8 @@
         <label class="spunta" data-solo-admin><input type="radio" name="modo" value="cliente"> Per un cliente (al banco o al telefono)</label>
       </fieldset>
       <div data-modo="cliente" hidden class="colonna">
-        <label>Nome del cliente <input name="nomeCliente" maxlength="60" autocomplete="off"></label>
+        <label>Nome del cliente <input name="nomeCliente" maxlength="60" autocomplete="off" list="rubrica-nomi"></label>
+        <datalist id="rubrica-nomi"></datalist>
         <label>Telefono (facoltativo) <input name="telCliente" type="tel" maxlength="20" autocomplete="off"></label>
         <label>Avversario (facoltativo) <input name="avversarioCliente" maxlength="60" autocomplete="off"></label>
       </div>
@@ -347,6 +361,16 @@
 
 <!-- dettaglio prenotazione -->
 <!-- chi è libero a un'ora scelta, e fino a quando -->
+<!-- occupa adesso: chi gioca senza aver prenotato (solo amministratori) -->
+<dialog id="dlg-occupa">
+  <h3>Occupa adesso</h3>
+  <p class="meta">Per chi gioca senza aver prenotato: il biliardo risulta occupato da adesso. Poi si allunga o si libera.</p>
+  <label class="in-riga">Per <select id="occupa-durata"><option value="60">1 ora</option><option value="90">1 ora e mezza</option><option value="120">2 ore</option><option value="30">30 minuti</option></select></label>
+  <label>Nome (facoltativo) <input id="occupa-nome" maxlength="60" autocomplete="off" list="rubrica-nomi" placeholder="In sala"></label>
+  <ul id="occupa-elenco" class="schede liberi"></ul>
+  <div class="riga"><button class="btn" type="button" id="occupa-chiudi">Chiudi</button></div>
+</dialog>
+
 <dialog id="dlg-liberi">
   <h3>Biliardi liberi</h3>
   <label class="in-riga"><span id="liberi-giorno"></span> alle <select id="liberi-ora"></select></label>
@@ -368,15 +392,15 @@
 <div id="suggerimento" role="tooltip" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=2026121710"></script>
-<script src="js/util.js?v=2026121710"></script>
-<script src="js/dati.js?v=2026121710"></script>
-<script src="js/impostazioni.js?v=2026121710"></script>
-<script src="js/griglia.js?v=2026121710"></script>
-<script src="js/prenotazione.js?v=2026121710"></script>
-<script src="js/bacheca.js?v=2026121710"></script>
-<script src="js/soci.js?v=2026121710"></script>
-<script src="js/statistiche.js?v=2026121710"></script>
-<script src="js/avvio.js?v=2026121710"></script>
+<script src="js/config.js?v=2026121801"></script>
+<script src="js/util.js?v=2026121801"></script>
+<script src="js/dati.js?v=2026121801"></script>
+<script src="js/impostazioni.js?v=2026121801"></script>
+<script src="js/griglia.js?v=2026121801"></script>
+<script src="js/prenotazione.js?v=2026121801"></script>
+<script src="js/bacheca.js?v=2026121801"></script>
+<script src="js/soci.js?v=2026121801"></script>
+<script src="js/statistiche.js?v=2026121801"></script>
+<script src="js/avvio.js?v=2026121801"></script>
 </body>
 </html>

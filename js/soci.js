@@ -5,13 +5,24 @@ function disegnaProfilo(){
   $("#profilo-ospite").hidden = !S.ospite;
   $("#form-profilo").hidden = S.ospite;
   $("#cambia-pw").hidden = S.ospite;
+  aggiornaSchede();
   if(S.ospite) return;
   const f = $("#form-profilo");
   f.nome.value = S.io.nome;
   f.email.value = session.email || "";
   f.livello.innerHTML = LIVELLI.map(l => `<option ${l === S.io.livello ? "selected" : ""}>${l}</option>`).join("");
+}
+/* schede e pulsanti che dipendono da chi è collegato e dalle Impostazioni */
+function aggiornaSchede(){
+  if(!S.uid) return;
   $("#tab-soci-btn").hidden = !isAdmin();
   $("#tab-imp-btn").hidden = !isAdmin();
+  $("#tab-stat-btn").hidden = !(isAdmin() || CFG.statistiche === "pubblico");
+  $$("[data-solo-admin]").forEach(el => el.hidden = !isAdmin());
+  $("#vista").hidden = S.ospite;
+  if(S.ospite && ST.vista === "mie") scegliVista("circolo");
+  /* scheda Statistiche aperta e non più visibile: si torna a Prenota */
+  if($("#tab-stat-btn").hidden && !$("#tab-stat").hidden) $("nav button[data-tab=tab-oggi]").click();
 }
 $("#form-profilo").addEventListener("submit", async e => {
   e.preventDefault();
@@ -30,6 +41,7 @@ let telefoni = {};
 async function caricaEmail(){
   try{ emails = (await dbGet("privati")) || {}; }catch(e){ emails = {}; }
   try{ telefoni = (await dbGet("contatti", `&orderBy="$key"&startAt="${S.oggi}"`)) || {}; }catch(e){ telefoni = {}; }
+  caricaRubrica();
   disegnaSoci(); sistemaNomi();
 }
 
@@ -41,6 +53,7 @@ async function sistemaNomi(){
 }
 
 function disegnaSoci(){
+  disegnaBanco();
   if(!isAdmin()) return;
   const tutti = Object.entries(S.soci).map(([id, s]) => ({id, ...s})).sort((a, b) => a.nome.localeCompare(b.nome, "it"));
   const attesa = tutti.filter(s => s.stato === "attesa");
@@ -148,6 +161,9 @@ $("#anonimizza").addEventListener("click", async e => {
     const pren = (await dbGet("prenotazioni", `&orderBy="$key"&endAt="${ultimo}"`)) || {};
     const w = {};
     Object.entries(pren).forEach(([data, g]) => Object.entries(g || {}).forEach(([id, p]) => togliNomi(w, data, id, p)));
+    /* rubrica: via i clienti che non prenotano da allora */
+    const limite = msRoma(ultimo, 1440);
+    Object.entries((await dbGet("rubrica")) || {}).forEach(([k, c]) => { if(!(c.ultima > limite)) w["rubrica/" + k] = null; });
     const tel = (await dbGet("contatti", `&orderBy="$key"&endAt="${ultimo}"`)) || {};
     Object.entries(tel).forEach(([data, g]) => Object.keys(g || {}).forEach(id => w["contatti/" + data + "/" + id] = null));
     const nPren = quante(w);
@@ -179,4 +195,66 @@ async function cancellaSocio(uid){
     delete emails[uid];
     toast(`${nome} cancellato. Elimina anche la sua utenza nella console Firebase → Authentication` + (email ? ` (${email})` : ""));
   }catch(err){ toast(msgErrore(err)); }
+}
+
+/* ================= banco: prenotazioni del giorno, ricerca per nome o telefono, stampa ================= */
+function disegnaBanco(){
+  const sel = $("#banco-giorno"), cerca = $("#banco-cerca").value.trim().toLowerCase(), cifre = cerca.replace(/[^0-9]/g, "");
+  if(sel.dataset.firma !== S.giorni.join()){
+    const prima = sel.value;
+    sel.innerHTML = S.giorni.map(d => `<option value="${d}">${NomeGiorno(d)} ${+d.slice(8)}/${+d.slice(5, 7)}</option>`).join("");
+    sel.value = S.giorni.includes(prima) ? prima : S.oggi;
+    sel.dataset.firma = S.giorni.join();
+  }
+  /* con la ricerca si guarda in tutti i giorni prenotabili, altrimenti solo nel giorno scelto */
+  const giorni = cerca ? S.giorni : [sel.value];
+  const tel = p => ((telefoni[p.data] || {})[p.id] || {}).tel || "";
+  const elenco = giorni.flatMap(d => prenDi(d).map(p => ({...p, data: d})))
+    .filter(p => ["aperta", "confermata", "da_confermare"].includes(p.stato))
+    .filter(p => !cerca || [p.titolareNome, p.avversarioNome].some(n => n && n.toLowerCase().includes(cerca)) || (cifre.length >= 3 && tel(p).replace(/[^0-9]/g, "").includes(cifre)))
+    .sort((a, b) => (a.data + hhmm(a.min)).localeCompare(b.data + hhmm(b.min)) || a.tavolo - b.tavolo);
+  $("#banco-elenco").dataset.titolo = cerca ? `Ricerca «${cerca}»` : `Prenotazioni di ${dataLunga(sel.value)}`;
+  $("#banco-elenco").innerHTML = elenco.length ? elenco.map(p => `
+    <li class="scheda">
+      <div><span class="ora-banco">${cerca ? NomeGiorno(p.data) + " " : ""}${fascia(p.min, durataDi(p))}</span> · ${esc(nomeTavolo(p.tavolo))}
+        ${p.stato === "da_confermare" ? '<span class="badge">da confermare</span>' : ""}${p.stato === "aperta" ? '<span class="badge">cerca avversario</span>' : ""}${p.inSala ? '<span class="badge">in sala</span>' : ""}${p.richiestaAnnullo ? '<span class="badge">annullo chiesto</span>' : ""}</div>
+      <div><b>${esc(p.titolareNome)}</b> ${p.avversarioNome ? "con <b>" + esc(p.avversarioNome) + "</b>" : ""}</div>
+      ${tel(p) ? `<div class="tel meta">Telefono <a href="tel:${esc(tel(p).replace(/[^0-9+]/g, ""))}">${esc(tel(p))}</a></div>` : ""}
+      <button class="btn" data-pren="${p.id}" data-data="${p.data}">Apri</button>
+    </li>`).join("") : `<li class="vuoto">${cerca ? "Nessuna prenotazione trovata." : "Nessuna prenotazione."}</li>`;
+}
+$("#banco-giorno").addEventListener("change", disegnaBanco);
+$("#banco-cerca").addEventListener("input", disegnaBanco);
+$("#banco-stampa").addEventListener("click", () => { disegnaBanco(); print(); });
+
+/* ================= statistiche per il pubblico =================
+   Se il gestore le rende pubbliche, l'app di un amministratore pubblica (al più ogni 6 ore) un riassunto senza nomi
+   delle prenotazioni dall'inizio dell'anno scorso in pubblico/stat: una stringa per mese, una riga per prenotazione
+   «giorno,biliardo,inizio,durata,stato,tipo,g1,g2» (g1/g2 = codici brevi dei giocatori, solo per contarli). */
+const STATI_PUB = {confermata: "c", da_confermare: "d", aperta: "a", annullata: "x", scaduta: "s"};
+function codiceGiocatore(uid){
+  if(!uid || uid === "anonimo") return "";
+  let h = 2166136261;
+  for(const c of uid + "|pallino") h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return (h >>> 0).toString(36).slice(0, 5);
+}
+let pubblicando = false;
+async function pubblicaStatistiche(forza){
+  if(!isAdmin() || pubblicando) return;
+  if(CFG.statistiche !== "pubblico") return;
+  pubblicando = true;
+  try{
+    const agg = await dbGet("pubblico/agg");
+    if(!forza && agg && Date.now() - agg < 6 * 3600000) return;
+    const da = (+adesso().data.slice(0, 4) - 1) + "-01-01";
+    const dati = (await dbGet("prenotazioni", `&orderBy="$key"&startAt="${da}"`)) || {};
+    const mesi = {};
+    Object.entries(dati).forEach(([data, ps]) => Object.values(ps || {}).forEach(x => {
+      const k = data.slice(0, 7);
+      (mesi[k] = mesi[k] || []).push([data.slice(8), x.tavolo, x.min, durataDi(x), STATI_PUB[x.stato] || "c", codiceTipo(x),
+        codiceGiocatore(x.titolare), codiceGiocatore(x.avversario)].join(","));
+    }));
+    await dbWrite({"pubblico/stat": Object.fromEntries(Object.entries(mesi).map(([k, r]) => [k, r.join(";")])), "pubblico/agg": ORA_SERVER});
+  }catch(err){ console.log("statistiche pubbliche non aggiornate", err); }
+  finally{ pubblicando = false; }
 }

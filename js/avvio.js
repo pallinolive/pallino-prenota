@@ -117,6 +117,8 @@ async function avvia(){
   mostra("app");
   disegnaProfilo();
   ascoltaTutto();
+  /* amministratore: aggiorna il riassunto pubblico delle statistiche (se il gestore lo vuole) */
+  if(isAdmin()) setTimeout(() => pubblicaStatistiche(false), 5000);
   /* vecchio indirizzo statistiche.html → scheda Statistiche */
   if(location.hash === "#statistiche"){ history.replaceState(null, "", location.pathname); $("nav button[data-tab=tab-stat]").click(); }
 }

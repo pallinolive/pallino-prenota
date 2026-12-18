@@ -192,5 +192,36 @@ t2("biliardi con specialità e nome", {...cfg, biliardi: {t1: {sp: "birilli"}, t
 t2("specialità sconosciuta", {...cfg, biliardi: {t1: {sp: "carambola"}}}, false);
 t2("biliardo 13", {...cfg, biliardi: {t13: {sp: "pool"}}}, false);
 t2("nome del biliardo troppo lungo", {...cfg, biliardi: {t1: {sp: "pool", nome: "x".repeat(25)}}}, false);
+// banco: «Occupa adesso» (inSala) e «Libera adesso»
+T("occupa adesso: il gestore", banco({inSala: true}), quando, true, {auth: ADM});
+{ /* il campo inSala lo può scrivere solo un amministratore (regola sul campo) */
+  const V = regole.prenotazioni.$data.$id.inSala[".validate"];
+  for(const [n, auth, atteso] of [["occupa adesso: campo inSala del gestore", ADM, true], ["occupa adesso: campo inSala di un socio (no)", {uid: UID, provider: "password"}, false]]){
+    const ok = !!valuta(V, {root: new Snap(db), newData: new Snap(true), auth});
+    console.log((ok === atteso ? "OK   " : "ERR  ") + n + " → " + (ok ? "accettato" : "rifiutato")); tutto = tutto && ok === atteso;
+  }
+}
+{
+  const PW = regole.prenotazioni.$data.$id[".write"], vecchio = banco({inSala: true, durata: 120, fine: ms("2026-12-15", 1020)});
+  const lib = (n, auth, now, durata, atteso) => {
+    const nuovo = {...vecchio, durata, fine: vecchio.inizio + durata * 60000};
+    const ok = !!valuta(PW, {root: new Snap(db), newData: new Snap({prenotazioni: {"2026-12-15": {p1: nuovo}}}).child("prenotazioni/2026-12-15/p1"),
+      data: new Snap(vecchio), auth, now, $data: "2026-12-15", $id: "p1"});
+    console.log((ok === atteso ? "OK   " : "ERR  ") + n + " → " + (ok ? "accettata" : "rifiutata")); tutto = tutto && ok === atteso;
+  };
+  lib("libera adesso: il gestore accorcia la partita in corso", ADM, ms("2026-12-15", 930), 30, true);
+  lib("libera adesso: un altro giocatore (no)", ANON, ms("2026-12-15", 930), 30, false);
+}
+// rubrica: solo il gestore; statistiche pubbliche: le legge chiunque solo se il gestore lo decide
+{
+  const lettura = (n, nodo, auth, cfg, atteso) => {
+    const ok = !!valuta(regole[nodo][".read"], {root: new Snap({...db, config: {...db.config, ...cfg}}), auth});
+    console.log((ok === atteso ? "OK   " : "ERR  ") + n + " → " + (ok ? "si legge" : "non si legge")); tutto = tutto && ok === atteso;
+  };
+  lettura("rubrica: il gestore", "rubrica", ADM, {}, true);
+  lettura("rubrica: un socio (no)", "rubrica", {uid: UID, provider: "password"}, {}, false);
+  lettura("statistiche pubbliche, impostazione «gestore»: ospite (no)", "pubblico", null, {statistiche: "gestore"}, false);
+  lettura("statistiche pubbliche, impostazione «pubblico»: ospite", "pubblico", null, {statistiche: "pubblico"}, true);
+}
 console.log(tutto ? "\nTUTTE LE PROVE SUPERATE" : "\nCI SONO ERRORI");
 process.exit(tutto ? 0 : 1);

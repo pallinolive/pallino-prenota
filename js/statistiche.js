@@ -45,6 +45,7 @@ async function carica(){
   $("#periodo-etichetta").textContent = p.etichetta;
   $("#carico").hidden = false;
   try{
+    if(S.ospite){ ST.righe = await righePubbliche(p); disegna(); $("#carico").hidden = true; return; }
     const filtro = `&orderBy=${encodeURIComponent('"$key"')}&startAt=${encodeURIComponent('"' + p.da + '"')}&endAt=${encodeURIComponent('"' + p.a + '"')}`;
     const dati = (await dbGet("prenotazioni", filtro)) || {};
     ST.righe = Object.entries(dati).flatMap(([data, ps]) => Object.entries(ps || {}).map(([id, x]) => nomiUniformi({id, data, ...x})))
@@ -54,15 +55,38 @@ async function carica(){
   $("#carico").hidden = true;
 }
 
+/* chi non è registrato legge il riassunto senza nomi pubblicato dal gestore (pubblico/stat, vedi soci.js) */
+let PUB = null;
+async function righePubbliche(p){
+  if(!PUB || Date.now() - PUB.letto > 600000) PUB = {letto: Date.now(), stat: (await dbGet("pubblico/stat")) || {}};
+  const stati = {c: "confermata", d: "da_confermare", a: "aperta", x: "annullata", s: "scaduta"}, righe = [];
+  Object.entries(PUB.stat).forEach(([mese, testo]) => {
+    if(mese < p.da.slice(0, 7) || mese > p.a.slice(0, 7) || !testo) return;
+    testo.split(";").forEach((r, i) => {
+      const [g, t, min, dur, st, tipo, g1, g2] = r.split(","), data = mese + "-" + g;
+      if(data < p.da || data > p.a) return;
+      righe.push({id: mese + i, data, tavolo: +t, min: +min, durata: +dur, stato: stati[st] || "confermata", tipoPub: +tipo, titolare: g1 || "anonimo", avversario: g2 || undefined});
+    });
+  });
+  return righe.sort((x, y) => (x.data + hhmm(x.min)).localeCompare(y.data + hhmm(y.min)) || x.tavolo - y.tavolo);
+}
 const valida = x => ATTIVE.includes(x.stato);
+/* tipo di partita: codice (anche per le statistiche pubbliche) e testo */
+function codiceTipo(x){
+  if(x.tipoPub != null) return x.tipoPub;
+  if(x.inSala) return 7;
+  if(x.perConto) return 0;
+  if(x.daOspite) return 1;
+  if(x.livello && x.avversario) return 2;
+  if(x.avversario) return 3;
+  if(x.ospite) return 4;
+  if(x.avversarioNome) return 5;
+  return 6;
+}
 function tipoDi(x){
-  if(x.perConto) return "Dal banco";
-  if(x.daOspite) return "Senza registrazione (app)";
-  if(x.livello && x.avversario) return "Cerco avversario → trovato";
-  if(x.avversario) return CFG.modo === "soci" ? "Con un socio" : "Con un cliente registrato";
-  if(x.ospite) return CFG.modo === "soci" ? "Con un non socio" : "Con un non registrato";
-  if(x.avversarioNome) return "Avversario scritto a mano";
-  return "Da solo";
+  const soci = CFG.modo === "soci";
+  return ["Dal banco", "Senza registrazione (app)", "Cerco avversario → trovato", soci ? "Con un socio" : "Con un cliente registrato",
+    soci ? "Con un non socio" : "Con un non registrato", "Avversario scritto a mano", "Da solo", "Senza prenotazione (in sala)"][codiceTipo(x)];
 }
 
 /* ================= disegno ================= */

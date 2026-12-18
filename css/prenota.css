@@ -212,3 +212,17 @@ input.colore{width:4em;height:2.4em;padding:2px}
 .libero-alle:disabled{opacity:.55}
 .biliardo-imp{display:grid;grid-template-columns:1.6em minmax(6.5em,1fr) minmax(0,1.4fr);gap:8px;align-items:center}
 .biliardo-imp .num{text-align:center;color:var(--mute)}
+
+/* banco: elenco delle prenotazioni del giorno, ricerca, stampa */
+#banco .riga{gap:8px}
+#banco-cerca{flex:1;min-width:10em}
+.elenco-banco .ora-banco{font-family:var(--fh);font-weight:600;font-size:20px}
+.elenco-banco .tel a{color:inherit}
+@media print{
+  body *{visibility:hidden}
+  #banco-elenco,#banco-elenco *{visibility:visible}
+  #banco-elenco{position:absolute;left:0;top:0;width:100%;color:#000}
+  #banco-elenco li{border:0;border-bottom:1px solid #999;background:none;color:#000;break-inside:avoid;padding:6px 0}
+  #banco-elenco button{display:none}
+  #banco-elenco::before{content:attr(data-titolo);display:block;font:700 20px sans-serif;margin-bottom:8px}
+}

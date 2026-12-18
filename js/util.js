@@ -109,6 +109,7 @@ function normalizzaConfig(c){
   if(c.biliardi && typeof c.biliardi === "object") n.biliardi = c.biliardi;
   if(["soci", "aperto", "banco"].includes(c.modo)) n.modo = c.modo;
   if(["subito", "gestore"].includes(c.conferma)) n.conferma = c.conferma;
+  if(["gestore", "pubblico"].includes(c.statistiche)) n.statistiche = c.statistiche;
   if(c.annulla && typeof c.annulla === "object" && c.annulla.entro >= 0 && c.annulla.prima >= 0) n.annulla = {entro: +c.annulla.entro, prima: +c.annulla.prima};
   if(c.settimana){
     const sett = comeOggetto(c.settimana);

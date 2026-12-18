@@ -11,7 +11,7 @@
 window.DEMO = true;
 
 (() => {
-  const PREF = "pprenota_demo_", DBKEY = PREF + "db", VERSIONE = 5;
+  const PREF = "pprenota_demo_", DBKEY = PREF + "db", VERSIONE = 6;
   const URL_DB = "firebasedatabase.app";      /* qualunque database Firebase: risponde sempre quello finto */
   const NOMI_GIORNI = 440;                 /* giorni di storia per le statistiche */
   const IO_DEFAULT = "marco-rossi";
@@ -20,7 +20,7 @@ window.DEMO = true;
   const ora = (h, m = 0) => h * 60 + m;
   const sera = {da: ora(14, 30), al: ora(22, 30), fine: 1440, apTipo: "sempre"};
   const CONFIG = {
-    nome: "Circolo Biliardo Aurora", colore: "#f2c14e", tavoli: 6, giorniAvanti: 7, modo: "aperto", conferma: "subito", annulla: {entro: 15, prima: 120},
+    nome: "Circolo Biliardo Aurora", colore: "#f2c14e", tavoli: 6, giorniAvanti: 7, modo: "aperto", conferma: "subito", annulla: {entro: 15, prima: 120}, statistiche: "pubblico",
     biliardi: {t1: {sp: "birilli"}, t2: {sp: "birilli"}, t3: {sp: "birilli"}, t4: {sp: "birilli"}, t5: {sp: "pool", nome: "Pool 1"}, t6: {sp: "pool", nome: "Pool 2"}},
     settimana: {
       0: {f0: {...sera, da: ora(15)}},                                                       /* lunedì: solo pomeriggio e sera */

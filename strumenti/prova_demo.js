@@ -43,7 +43,8 @@ fs.mkdirSync(OUT, {recursive: true});
   await page.click("#scegli-giorno button:nth-child(2)");
   await page.waitForTimeout(300);
   await foto("02-domani");
-  const libera = await page.$("#griglia .cella.libera:not(.passata)");
+  // l'ultima casella libera: a fine serata l'utente della demo non ha già altre partite (un giocatore, un biliardo)
+  const libere = await page.$$("#griglia .cella.libera:not(.passata)"), libera = libere[libere.length - 1];
   passo(!!libera, "casella libera domani");
   await libera.click();
   await page.waitForSelector("#barra-sel:not([hidden])");

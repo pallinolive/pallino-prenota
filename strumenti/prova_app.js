@@ -348,6 +348,72 @@ function query(v, url){
   passo(DB.prenotazioni["2026-12-19"][os[0]].stato === "annullata", "il gestore annulla: biliardo libero");
   delete DB.config.annulla;
   await page.click("nav button[data-tab=tab-oggi]");
+  // banco: occupa adesso (domenica aperta solo per questa prova), libera adesso
+  DB.config.settimana[6] = {f0: {da: 540, al: 1350, fine: 1440, apTipo: "sempre"}};
+  await page.reload(); await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(600);
+  passo(await page.isVisible("#occupa-adesso"), "l'amministratore vede «Occupa adesso»");
+  await page.click("#occupa-adesso");
+  await page.fill("#occupa-nome", "mario neri");
+  await foto("08j-occupa-adesso");
+  const primo = await page.$eval("#occupa-elenco button[data-t]", b => +b.dataset.t);
+  await page.click("#occupa-elenco button[data-t]");
+  await page.waitForTimeout(700);
+  const sala = Object.entries(DB.prenotazioni["2026-12-13"] || {}).find(([, x]) => x.inSala);
+  passo(!!sala && sala[1].min === 600 && sala[1].durata === 60 && sala[1].titolareNome === "Mario Neri" && sala[1].tavolo === primo && DB.slot["2026-12-13"][primo]["1000"] === sala[0],
+    "occupato adesso: biliardo " + primo + " dalle 10:00 per un'ora, a nome Mario Neri");
+  passo(!!DB.rubrica && Object.values(DB.rubrica).some(c => c.nome === "Mario Neri"), "Mario Neri in rubrica");
+  await page.click(`#griglia .pren[data-id="${sala[0]}"]`); await page.waitForTimeout(300);
+  await page.click("[data-az=libera]"); await page.waitForTimeout(700);
+  passo(DB.prenotazioni["2026-12-13"][sala[0]].durata === 30 && !DB.slot["2026-12-13"][primo]["1030"], "libera adesso: la partita finisce alle 10:30, il biliardo torna libero");
+  delete DB.config.settimana[6];
+  // rubrica: il telefono si compila da solo
+  await page.click(`#scegli-giorno button:nth-child(${sab + 1})`);
+  await page.click('#scegli-tavoli button[data-gruppo="birilli-0"]');
+  await page.click('#griglia .cella.libera[data-t="1"][data-m="540"]');
+  await page.click("#sel-avanti");
+  await page.check('#form-prenota [name=modo][value=cliente]');
+  await page.fill("#form-prenota [name=nomeCliente]", "Carlo Bianchi");
+  await page.dispatchEvent("#form-prenota [name=nomeCliente]", "input");
+  passo((await page.inputValue("#form-prenota [name=telCliente]")) === "333 1234567", "rubrica: scrivendo Carlo Bianchi compare il suo telefono");
+  await page.click("#prenota-annulla");
+  if(await page.isVisible("#barra-sel")) await page.click('[data-sel=annulla]');
+  // banco: elenco del giorno e ricerca
+  await page.click("#tab-soci-btn"); await page.waitForTimeout(400);
+  await page.fill("#banco-cerca", "carlo");
+  await page.waitForTimeout(200);
+  const trovate = await page.$$eval("#banco-elenco li.scheda", ls => ls.map(l => l.textContent.replace(/\s+/g, " ").trim()));
+  passo(trovate.length === 1 && /Carlo Bianchi/.test(trovate[0]) && /333 1234567/.test(trovate[0]), "ricerca «carlo»: " + (trovate[0] || "niente"));
+  await page.fill("#banco-cerca", "1234567");
+  passo((await page.$$("#banco-elenco li.scheda")).length === 1, "ricerca per telefono");
+  await page.fill("#banco-cerca", "");
+  await page.selectOption("#banco-giorno", "2026-12-19");
+  passo((await page.$$("#banco-elenco li.scheda")).length >= 2, "elenco di sabato: " + (await page.$$("#banco-elenco li.scheda")).length + " prenotazioni");
+  await foto("08k-banco");
+  // statistiche: solo il gestore, poi anche il pubblico
+  passo(await page.isVisible("#tab-stat-btn"), "statistiche visibili all'amministratore");
+  await page.click("#tab-imp-btn");
+  await page.selectOption("#form-impostazioni [name=statistiche]", "pubblico");
+  await page.click("#form-impostazioni [type=submit]");
+  await page.waitForTimeout(1500);
+  passo(DB.config.statistiche === "pubblico" && DB.pubblico && DB.pubblico.stat && Object.keys(DB.pubblico.stat).length >= 1 && !/Carlo|Bianchi|Verdi/.test(JSON.stringify(DB.pubblico)),
+    "statistiche pubbliche: riassunto senza nomi (" + Object.keys((DB.pubblico || {}).stat || {}).join(", ") + ")");
+  await page.click("#utente"); await page.click("[data-voce=esci]");
+  await page.waitForSelector("#accesso:not([hidden])");
+  await page.click("#entra-ospite"); await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(500);
+  passo(await page.isVisible("#tab-stat-btn"), "l'ospite vede le Statistiche");
+  await page.click("#tab-stat-btn"); await page.waitForTimeout(1200);
+  const tile = await page.$eval("#tiles .tile .tile-valore", e => e.textContent);
+  passo(parseFloat(tile.replace(",", ".")) > 0 && !(await page.isVisible("#vista")), "ospite: statistiche dal riassunto (" + tile + " ore), senza «Le mie»");
+  await foto("08l-stat-ospite");
+  DB.config.statistiche = "gestore";
+  await page.reload(); await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(600);
+  passo(!(await page.isVisible("#tab-stat-btn")), "statistiche solo al gestore: l'ospite non le vede");
+  await page.click("#utente"); await page.click("[data-voce=accedi]");
+  await page.waitForSelector("#accesso:not([hidden])");
+  await page.fill("#form-accedi [name=email]", "regia@esempio.it");
+  await page.fill("#form-accedi [name=pw]", "finta");
+  await page.click("#form-accedi [type=submit]");
+  await page.waitForSelector("#app:not([hidden])");
   // desktop
   await page.setViewportSize({width: 1280, height: 860});
   await page.click("nav button[data-tab=tab-oggi]");

@@ -54,6 +54,7 @@ function applicaAspetto(){
   document.documentElement.style.setProperty("--home", col);
   document.documentElement.style.setProperty("--on-home", testoSopra(col));
   aspettoModo();
+  if(typeof aggiornaSchede === "function") aggiornaSchede();
 }
 /* testi che dipendono dal tipo di locale (Impostazioni → Chi prenota) */
 function aspettoModo(){
@@ -100,6 +101,7 @@ function apriImpostazioni(){
   f.giorniAvanti.value = BOZZA.giorniAvanti;
   f.modoLocale.value = BOZZA.modo;
   f.conferma.value = BOZZA.conferma;
+  f.statistiche.value = BOZZA.statistiche || "gestore";
   f.annullaRegole.checked = !!BOZZA.annulla;
   f.annullaEntro.value = BOZZA.annulla ? BOZZA.annulla.entro : 15;
   f.annullaPrima.value = BOZZA.annulla ? BOZZA.annulla.prima : 120;
@@ -206,6 +208,7 @@ function configDaSalvare(){
     giorniAvanti: Math.round(+f.giorniAvanti.value),
     modo: f.modoLocale.value || "soci",
     conferma: f.conferma.value || "gestore",
+    statistiche: f.statistiche.value || "gestore",
     ...(f.annullaRegole.checked ? {annulla: {entro: Math.round(+f.annullaEntro.value), prima: Math.round(+f.annullaPrima.value)}} : {}),
     settimana: {}
   };
@@ -246,8 +249,10 @@ $("#form-impostazioni").addEventListener("submit", async e => {
   try{ c = configDaSalvare(); }catch(err){ return toast(String(err)); }
   const btn = e.target.querySelector("[type=submit]"); btn.disabled = true;
   try{
-    await dbWrite({config: c});
+    /* statistiche solo per il gestore: si toglie il riassunto pubblico */
+    await dbWrite({config: c, ...(c.statistiche === "pubblico" ? {} : {pubblico: null})});
     await caricaConfig();
+    if(c.statistiche === "pubblico") pubblicaStatistiche(true);
     apriImpostazioni();
     toast("Impostazioni salvate");
   }catch(err){ toast(err.code === "PERMISSION_DENIED" ? "Non salvato: le regole del database sono aggiornate? (vedi il LEGGIMI)" : msgErrore(err)); }

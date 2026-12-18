@@ -213,6 +213,54 @@ $("#liberi-elenco").addEventListener("click", e => {
   if(el) el.scrollIntoView({block: "center", behavior: "smooth"});
 });
 
+/* ================= occupa adesso (amministratori) =================
+   per chi gioca senza aver prenotato: il biliardo risulta occupato dalla mezz'ora in corso, così la griglia dice il vero */
+function inizioAdesso(){ const o = adesso(); return {data: o.data, min: Math.floor(o.min / SALA.passo) * SALA.passo}; }
+function apriOccupa(){
+  const {data, min} = inizioAdesso();
+  if(!fasciaDi(data, min)) return toast("Adesso il locale è chiuso: si prenota dalla griglia");
+  $("#occupa-nome").value = "";
+  disegnaOccupa();
+  $("#dlg-occupa").showModal();
+}
+function disegnaOccupa(){
+  const {data, min} = inizioAdesso(), voglio = +$("#occupa-durata").value, piu = specialitaPresenti().length > 1;
+  const liberi = liberiAlle(data, min);
+  let h = liberi.length ? "" : `<li class="vuoto">Adesso sono tutti occupati.</li>`;
+  specialitaPresenti().forEach(sp => {
+    const qui = liberi.filter(x => infoTavolo(x.t).sp === sp);
+    if(!qui.length) return;
+    if(piu) h += `<li class="liberi-sp">${SPECIALITA[sp]}</li>`;
+    h += qui.map(x => { const d = Math.min(voglio, x.fine - min);
+      return `<li><button class="btn libero-alle" type="button" data-t="${x.t}" data-d="${d}"><b>${esc(nomeTavolo(x.t))}</b>
+        <span>dalle ${hhmm(min)} alle ${hhmm(min + d)}${d < voglio ? " (poi è prenotato)" : ""}</span></button></li>`; }).join("");
+  });
+  $("#occupa-elenco").innerHTML = h;
+}
+$("#occupa-adesso").addEventListener("click", apriOccupa);
+$("#occupa-durata").addEventListener("change", disegnaOccupa);
+$("#occupa-chiudi").addEventListener("click", () => $("#dlg-occupa").close());
+$("#occupa-elenco").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-t]");
+  if(!b) return;
+  const {data, min} = inizioAdesso(), t = +b.dataset.t, d = +b.dataset.d;
+  const nome = nomeProprio($("#occupa-nome").value).slice(0, 60);
+  if(nome && chiGiocaGia(prenDi(data), [nome], min, min + d)) return toast(`${nome} ha già una partita in quell'orario`);
+  const p = {...orari({data, tavolo: t, min, durata: d}), creata: ORA_SERVER, titolare: S.uid, titolareNome: nome || "In sala",
+    stato: "confermata", perConto: true, inSala: true};
+  const id = nuovoId(), w = {[percorso(data, id)]: p};
+  if(nome) inRubrica(w, nome, null);
+  slotDi(data, t, min, d).forEach(k => w[k] = id);
+  b.disabled = true;
+  try{
+    await dbWrite(w);
+    $("#dlg-occupa").close();
+    S.giorno = data; mostraTavolo(t); disegnaGriglia();
+    if(nome) caricaRubrica();
+    toast(`${nomeTavolo(t)} occupato fino alle ${hhmm(min + d)}`);
+  }catch(err){ b.disabled = false; toast(msgErrore(err)); }
+});
+
 /* ================= selezione ================= */
 function erroreSel(s){
   const lista = prenDi(s.data), fs = fasceDi(s.data), f = fasciaDi(s.data, s.min);

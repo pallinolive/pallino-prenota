@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#070d18">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Oswald:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/prenota.css?v=2026121710">
+<link rel="stylesheet" href="css/prenota.css?v=2026121801">
 <style>
   html{scroll-behavior:smooth}
   .manuale li{margin:.35em 0;line-height:1.35}
@@ -186,6 +186,8 @@
 
 <h2 id="statistiche"><span class="n">7</span>Statistiche</h2>
 <ul>
+  <li>Le statistiche le vede il <b>direttivo</b> (o il gestore). Se lo decide nelle Impostazioni, le vedono anche gli altri,
+    ma solo in forma riassunta: numeri complessivi, senza nomi.</li>
   <li>Nella scheda <b>Statistiche</b> scegli in alto <b>Circolo</b> o <b>Le mie</b>, poi <b>Settimana</b>, <b>Mese</b> o <b>Anno</b>;
     con <span class="tasto">◀</span> <span class="tasto">▶</span> passi al periodo precedente o successivo.</li>
   <li><b>Circolo</b> mostra solo numeri complessivi, senza nomi: ore prenotate, occupazione dei biliardi, uso di ogni biliardo,
@@ -241,6 +243,14 @@
   <li>Un giocatore non può essere su due biliardi alla stessa ora: l'app lo controlla anche per i nomi scritti a mano.</li>
   <li><b>Prenotare per un cliente</b> (al banco o al telefono): tocca lo spazio verde, Avanti, scegli <b>«Per un cliente»</b> e scrivi il nome
     (telefono e avversario sono facoltativi). Toccando la prenotazione l'amministratore vede anche il telefono.</li>
+  <li><b>Rubrica dei clienti</b>: chi prenota dal banco una volta resta in rubrica. La volta dopo, scrivendo le prime lettere del nome,
+    l'app lo propone e compila da sola il telefono. La rubrica la vedono solo gli amministratori.</li>
+  <li><b>Occupa adesso</b> (accanto a «Liberi alle…»): per chi entra e gioca senza aver prenotato. Scegli per quanto tempo e, se vuoi, il nome;
+    l'app mostra i biliardi liberi da adesso: toccane uno e risulta occupato. Quando la partita finisce prima, tocca la prenotazione →
+    <b>«Libera adesso»</b>: il biliardo torna libero da subito.</li>
+  <li><b>Prenotazioni del giorno</b> (in cima alla scheda Admin): scegli il giorno e vedi l'elenco in ordine di orario, con nomi e telefoni.
+    Nella casella <b>Cerca</b> scrivi un nome o un numero di telefono per trovare subito una prenotazione (per esempio quando un cliente
+    richiama per spostarla). <b>Stampa</b> stampa l'elenco da tenere al banco.</li>
   <li><b>Conservazione dei dati</b> (in fondo alla scheda Admin): «Togli i nomi dalle prenotazioni vecchie» lascia le prenotazioni per le statistiche
     ma senza nomi (proposta: dopo 24 mesi, come scritto nell'informativa). «Cancella», nella scheda di un socio uscito, annulla le sue prenotazioni
     future, toglie il suo nome da quelle passate e cancella la scheda; poi elimina anche la sua utenza nella console Firebase → Authentication.</li>
@@ -284,6 +294,9 @@
 
 <h2 id="novita"><span class="n">12</span>Novità</h2>
 <ul>
+  <li><b>18 dicembre 2026</b> — Per chi prenota al telefono: <b>rubrica dei clienti</b>, <b>Occupa adesso</b> e <b>Libera adesso</b>,
+    <b>elenco delle prenotazioni del giorno</b> con ricerca e stampa. Le <b>statistiche</b> le vede il gestore, che decide se mostrarle a tutti
+    in forma riassunta.</li>
   <li><b>17 dicembre 2026</b> — <b>Regole per annullare e spostare</b>, con le richieste di annullamento al gestore;
     un giocatore non può prenotare due biliardi alla stessa ora.</li>
   <li><b>17 dicembre 2026</b> — <b>Chi prenota</b> si sceglie nelle Impostazioni: circolo con soci, locale aperto (nome e telefono, iscrizione
@@ -295,7 +308,7 @@
 </ul>
 <a class="su" href="#inizio">↑ Indice</a>
 </main>
-<script src="js/config.js?v=2026121710"></script>
-<script src="js/pagine.js?v=2026121710"></script>
+<script src="js/config.js?v=2026121801"></script>
+<script src="js/pagine.js?v=2026121801"></script>
 </body>
 </html>

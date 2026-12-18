@@ -14,6 +14,30 @@ function orari(s){
   return {tavolo: s.tavolo, min: s.min, durata: s.durata, inizio, fine: inizio + s.durata * 60000,
     apertura: apreAlle(s.data, s.min, f), g: giornoSett(s.data), f: f ? f.id : "f0"};
 }
+/* ================= rubrica dei clienti (solo amministratori) =================
+   nome e telefono di chi prenota al banco o al telefono: scrivendo le prime lettere l'app propone il cliente e il suo numero */
+let RUBRICA = {};
+const chiaveRubrica = (nome, tel) => (nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)
+  + (tel ? "-" + tel.replace(/[^0-9]/g, "").slice(-10) : "")) || "cliente";
+async function caricaRubrica(){
+  if(!isAdmin()) return;
+  try{ RUBRICA = (await dbGet("rubrica")) || {}; }catch(e){ RUBRICA = {}; }
+  $("#rubrica-nomi").innerHTML = Object.values(RUBRICA).sort((a, b) => (b.volte || 0) - (a.volte || 0) || a.nome.localeCompare(b.nome))
+    .map(c => `<option value="${esc(c.nome)}">${c.tel ? esc(c.tel) : ""}</option>`).join("");
+}
+/* aggiunge alla scrittura w il cliente in rubrica (o ne aggiorna data e numero di prenotazioni) */
+function inRubrica(w, nome, tel){
+  if(!nome || !isAdmin()) return;
+  const k = chiaveRubrica(nome, tel), c = RUBRICA[k];
+  w["rubrica/" + k] = {nome, ...(tel ? {tel} : {}), ultima: ORA_SERVER, volte: (c && c.volte || 0) + 1};
+}
+/* scegliendo un cliente dalla rubrica si compila anche il telefono */
+$("#form-prenota").nomeCliente.addEventListener("input", e => {
+  const n = e.target.value.trim().toLowerCase(), f = e.target.form;
+  const c = Object.values(RUBRICA).filter(x => x.nome.toLowerCase() === n).sort((a, b) => (b.ultima || 0) - (a.ultima || 0))[0];
+  if(c && c.tel && !f.telCliente.value.trim()) f.telCliente.value = c.tel;
+});
+
 /* uid del socio che ha esattamente quel nome (avversario scritto a mano) */
 function uidDaNome(nome){
   const n = nome.trim().toLowerCase();
@@ -112,6 +136,7 @@ $("#form-prenota").addEventListener("submit", async e => {
   const id = nuovoId(), w = {[percorso(s.data, id)]: p};
   /* il telefono va in un nodo a parte (contatti), che leggono solo gli amministratori */
   if(tel) w["contatti/" + s.data + "/" + id] = {tel};
+  if(p.perConto) inRubrica(w, p.titolareNome, tel);
   slotDi(s.data, s.tavolo, s.min, s.durata).forEach(k => w[k] = id);
   const btn = f.querySelector("[type=submit]"); btn.disabled = true;
   try{
@@ -120,6 +145,7 @@ $("#form-prenota").addEventListener("submit", async e => {
     S.sel = null;
     if(S.ospite){ ricordaMia(s.data, id); await caricaMie(); }
     disegnaGriglia();
+    if(p.perConto) caricaRubrica();
     toast(S.ospite ? (p.stato === "confermata" ? "Prenotazione fatta!" : `Prenotazione inviata: il ${P().direttivo} la confermerà`)
       : p.perConto ? `Prenotato per ${p.titolareNome}` : p.stato === "aperta" ? "Richiesta pubblicata: compare in giallo" : "Prenotazione fatta!");
   }catch(err){
@@ -200,6 +226,11 @@ function apriDettaglio(data, id){
   else if(mio && !isAdmin() && !iniziata && !p.richiestaAnnullo) a += `<button class="btn pericolo" data-az="chiedi">Chiedi di annullarla</button>`;
   if(isAdmin() && (!mio || !libero)) a += `<button class="btn pericolo" data-az="annulla">Annulla (amministratore)</button>`;
   if(isAdmin() && p.richiestaAnnullo) a += `<button class="btn" data-az="rifiuta">Rifiuta la richiesta</button>`;
+  /* partita in corso finita prima: libera il biliardo da adesso */
+  const ora = Date.now();
+  if((isAdmin() || mio) && (p.stato === "confermata" || p.stato === "da_confermare") && p.inizio <= ora && ora < p.inizio + durataDi(p) * 60000
+     && Math.max(SALA.passo, Math.ceil((ora - p.inizio) / (SALA.passo * 60000)) * SALA.passo) < durataDi(p))
+    a += `<button class="btn" data-az="libera">Libera adesso</button>`;
   a += `<button class="btn" data-az="chiudi">Chiudi</button>`;
   $("#dettaglio").innerHTML = h;
   $("#dettaglio-azioni").innerHTML = a;
@@ -238,6 +269,16 @@ $("#dettaglio-azioni").addEventListener("click", async e => {
       await dbWrite({[k + "richiestaAnnullo"]: ORA_SERVER});
       if(S.ospite) await caricaMie();
       return toast(`Richiesta inviata al ${P().direttivo}`);
+    }
+    if(az === "libera"){
+      $("#dlg-dettaglio").close();
+      const nuova = Math.max(SALA.passo, Math.ceil((Date.now() - p.inizio) / (SALA.passo * 60000)) * SALA.passo);
+      if(nuova >= durataDi(p)) return toast("La partita è già alla fine");
+      const w = {[k + "durata"]: nuova, [k + "fine"]: p.inizio + nuova * 60000};
+      slotDi(data, p.tavolo, p.min + nuova, durataDi(p) - nuova).forEach(x => w[x] = null);
+      await dbWrite(w);
+      if(S.ospite) await caricaMie();
+      return toast(`${nomeTavolo(p.tavolo)} libero dalle ${hhmm(p.min + nuova)}`);
     }
     if(az === "rifiuta"){ await dbWrite({[k + "richiestaAnnullo"]: null}); toast("Richiesta rifiutata: la prenotazione resta"); }
     if(az === "annulla"){

@@ -196,6 +196,20 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-18 (5)** — **Prenotazioni al telefono e al banco**. **Rubrica**: nodo `rubrica/<chiave>` = `{nome, tel?, ultima, volte}`
+  (chiave = nome in minuscolo con trattini), scritta a ogni prenotazione «per un cliente» o «Occupa adesso»; `<datalist>` sul nome
+  del cliente, il telefono si compila da solo; «Togli i nomi» toglie anche i clienti con `ultima` più vecchia. **Occupa adesso**
+  (pulsante solo per amministratori accanto a «Liberi alle…»): prenotazione confermata da adesso (arrotondato alla mezz'ora in
+  corso), `perConto: true`, `inSala: true` (campo scrivibile solo da amministratori). **Libera adesso** (dettaglio di una partita in
+  corso, amministratore o titolare): accorcia `durata`/`fine` e libera gli slot seguenti. **Elenco del giorno** in cima alla scheda
+  Admin, con ricerca per nome o telefono e stampa (`@media print`). **Statistiche**: `config/statistiche` = `gestore` (predefinito:
+  scheda solo per gli amministratori) o `pubblico`; con `pubblico` l'amministratore scrive in `pubblico/stat/<AAAA-MM>` un riassunto
+  senza nomi (righe `gg,tavolo,min,durata,stato,tipo,g1,g2`, giocatori come codici anonimi) e `pubblico/agg`; chi non è registrato
+  legge solo quello. Il riassunto si aggiorna all'avvio dell'app di un amministratore (al massimo ogni 6 ore) e al salvataggio
+  delle Impostazioni; tornando a `gestore` il nodo `pubblico` si cancella. **Regole del database cambiate** (prenotazioni: «Libera
+  adesso» e `inSala`; nuovi nodi `rubrica` e `pubblico`; `config/statistiche`): da pubblicare. Demo: statistiche `pubblico`
+  (`VERSIONE = 6`). `?v=2026121801`.
+
 - **2026-12-17 (4)** — **Regole per annullare e spostare**: `config/annulla = {entro, prima}` (minuti; 0–1440 e 0–10080).
   Il titolare annulla o sposta da solo se `now - creata <= entro` **oppure** `inizio - now >= prima` (le richieste «Cerco avversario»
   sono sempre libere); altrimenti «Chiedi di annullarla» scrive `richiestaAnnullo` (ora del server) e il biliardo resta occupato.

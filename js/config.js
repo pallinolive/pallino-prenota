@@ -48,6 +48,7 @@ const CONFIG_PROPOSTA = {
   colore: "#3cc8ff",
   modo: "soci",                 /* chi prenota: "soci" (circolo con soci), "aperto" (locale aperto), "banco" (solo il gestore) */
   conferma: "gestore",          /* prenotazioni di chi non è registrato: "gestore" (da confermare) o "subito" */
+  statistiche: "gestore",       /* scheda Statistiche: "gestore" (solo amministratori) o "pubblico" (tutti, senza nomi) */
   tavoli: 4,
   giorniAvanti: 7,
   settimana: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(g => [g, JSON.parse(JSON.stringify(FASCE_PROPOSTE))]))
