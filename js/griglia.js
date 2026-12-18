@@ -53,14 +53,6 @@ function disegnaGriglia(){
   disegnaSuggerimento();
   disegnaAvvisoConfig();
 
-  /* avviso per i padrini: nuovi soci che cercano un avversario */
-  const nuovi = S.ospite ? [] : S.giorni.flatMap(d => prenDi(d).map(p => ({...p, d})))
-    .filter(p => p.stato === "aperta" && nuovoSocio(p.titolare) && p.titolare !== S.uid);
-  $("#avviso-padrini").hidden = !(S.io && S.io.padrino && nuovi.length);
-  $("#avviso-padrini").innerHTML = nuovi.length === 1
-    ? `<b>${esc(nuovi[0].titolareNome)}</b>, ${P().nuovo}, cerca un avversario ${nomeGiorno(nuovi[0].d)} alle ${hhmm(nuovi[0].min)}.`
-    : `${nuovi.length} ${P().nuovi} cercano un avversario: guarda «Avversari».`;
-
   const g = $("#griglia"), fs = fasceDi(data);
   $("#chiuso").hidden = !!fs.length;
   $("#chiuso").textContent = `${NomeGiorno(data)} il circolo è chiuso: non ci sono orari prenotabili.`;

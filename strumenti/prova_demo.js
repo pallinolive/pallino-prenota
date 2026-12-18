@@ -43,18 +43,28 @@ fs.mkdirSync(OUT, {recursive: true});
   await page.click("#scegli-giorno button:nth-child(2)");
   await page.waitForTimeout(300);
   await foto("02-domani");
-  // l'ultima casella libera: a fine serata l'utente della demo non ha già altre partite (un giocatore, un biliardo)
-  const libere = await page.$$("#griglia .cella.libera:not(.passata)"), libera = libere[libere.length - 1];
-  passo(!!libera, "casella libera domani");
-  await libera.click();
-  await page.waitForSelector("#barra-sel:not([hidden])");
-  await foto("03-selezione");
-  await page.click("#sel-avanti");
-  await page.fill("#form-prenota [name=avversario]", "Luca Bianchi");
-  await foto("04-form");
-  await page.click("#form-prenota [type=submit]");
-  await page.waitForTimeout(700);
-  passo(/Prenotazione fatta/.test(await page.textContent("#toast")), "prenotazione fatta: " + (await page.textContent("#toast")));
+  // dall'ultima casella libera all'indietro: i dati della demo cambiano col giorno e a volte l'utente della demo o
+  // Luca Bianchi giocano già a quell'ora (un giocatore, un biliardo); si prova la casella prima finché la prenotazione riesce
+  const libere = await page.$$("#griglia .cella.libera:not(.passata)");
+  passo(libere.length > 0, "casella libera domani");
+  let esito = "";
+  for(let i = libere.length - 1, tentativi = 0; i >= 0 && tentativi < 12; i -= 4, tentativi++){
+    const cella = (await page.$$("#griglia .cella.libera:not(.passata)"))[i];
+    if(!cella) continue;
+    await cella.click();
+    await page.waitForSelector("#barra-sel:not([hidden])");
+    if(!tentativi) await foto("03-selezione");
+    await page.click("#sel-avanti");
+    await page.fill("#form-prenota [name=avversario]", "Luca Bianchi");
+    if(!tentativi) await foto("04-form");
+    await page.click("#form-prenota [type=submit]");
+    await page.waitForTimeout(700);
+    esito = await page.textContent("#toast");
+    if(/Prenotazione fatta/.test(esito)) break;
+    await page.click("#prenota-annulla"); await page.waitForTimeout(150);
+    if(await page.isVisible("#barra-sel")) await page.click('[data-sel=annulla]');
+  }
+  passo(/Prenotazione fatta/.test(esito), "prenotazione fatta: " + esito);
   passo((await page.$$("#griglia .pren.mia")).length >= 1, "prenotazione mia in griglia");
   await foto("05-prenotata");
   // avversari

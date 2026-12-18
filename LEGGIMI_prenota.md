@@ -109,7 +109,7 @@ stesso browser), la scheda passa a rileggere le prenotazioni ogni 15 secondi (`a
   Senza server, la richiesta scaduta la libera il primo socio che ha l'app aperta (le regole lo permettono solo dopo la scadenza).
 - Badge "nuovo socio": solo l'admin lo assegna, con la data `nuovoFinoAl` nella scheda del socio (l'approvazione non lo
   imposta più).
-- I padrini vedono un avviso quando un nuovo socio cerca un avversario.
+- (Dal 19/12/2026 niente più avviso per i padrini: basta il numero sulla scheda Avversari. Il campo `padrino` resta nei dati ma non si usa.)
 - Niente partite programmate per i giorni successivi (tolte il 24/11/2026 per semplicità): si usa solo «Cerco un avversario».
 - Le regole del database controllano: socio abilitato oppure ospite, aperture e fasce della configurazione, orario (fino a 16 ore dopo l'inizio), durata e fine,
   scadenza, nomi coerenti con la scheda socio, chi può fare cosa (titolare, altro socio, ospite, amministratore).
@@ -239,6 +239,9 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-19** — Tolti il riquadro `#avviso-padrini` sopra la griglia e la spunta «Padrino» in Admin (`soci.js`): il
+  numero sulla scheda **Avversari** basta. Campo `padrino` e regole del database invariati (dati compatibili). `?v=2026121901`.
+  `prova_demo.js`: la prenotazione di prova cerca una casella in cui l'utente della demo è libero (prima falliva in certi giorni).
 - **2026-12-18 (8)** — **Schermata Prenota ripulita** (`?v=2026121803`). Tolti dalla schermata gli orari del giorno
   (`#regole-giorno`): ora stanno nella finestra **«i»** in testata (`#apri-info` → `#dlg-info`, `apriInfo()` in `griglia.js`), con
   tutta la settimana e i giorni consecutivi uguali raggruppati («Martedì – Venerdì»). Il suggerimento «Tocca uno spazio verde»

@@ -161,7 +161,7 @@ window.DEMO = true;
     return fuori;
   }
 
-  /* richieste «Cerco avversario» aperte nei prossimi giorni (una di un nuovo socio, per il riquadro dei padrini) */
+  /* richieste «Cerco avversario» aperte nei prossimi giorni (una di un nuovo socio) */
   function richiesteAperte(db, r){
     const oggi = oggiRoma(), voglio = [
       ["tommaso-riva", 0, 0], ["nadia-cavalli", 1, 1], ["giorgio-ricci", 2, 3], ["elena-colombo", 4, 1]

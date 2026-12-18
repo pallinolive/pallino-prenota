@@ -89,7 +89,6 @@ function disegnaSoci(){
     <li class="scheda${s.stato === "sospeso" ? " spento" : ""}" data-id="${s.id}">
       <div class="grande"><b>${esc(s.nome)}</b>${s.stato === "sospeso" ? " · sospeso" : ""}</div>
       <div class="meta">${[mail(s.id), esc(s.livello || "")].filter(Boolean).join(" · ")}</div>
-      <label class="spunta"><input type="checkbox" data-campo="padrino" ${s.padrino ? "checked" : ""}> Padrino dei ${P().nuovi}</label>
       <label class="spunta"><input type="checkbox" data-campo="admin" ${s.ruolo === "admin" ? "checked" : ""} ${s.id === S.uid ? "disabled" : ""}> Amministratore</label>
       <label class="in-riga">Badge «${P().nuovo}» fino al <input type="date" data-campo="nuovoFinoAl" value="${esc(s.nuovoFinoAl || "")}"> <span class="meta">(vuoto: nessun badge)</span></label>
       ${s.id === S.uid ? "" : s.stato === "sospeso"
@@ -120,7 +119,6 @@ $("#tab-soci").addEventListener("change", async e => {
   if(!c) return;
   const k = "soci/" + e.target.closest("[data-id]").dataset.id + "/";
   const w = c === "admin" ? {[k + "ruolo"]: e.target.checked ? "admin" : "socio"}
-          : c === "padrino" ? {[k + "padrino"]: e.target.checked}
           : {[k + "nuovoFinoAl"]: e.target.value || null};
   try{ await dbWrite(w); toast("Salvato"); }catch(err){ toast(msgErrore(err)); }
 });

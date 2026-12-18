@@ -66,7 +66,6 @@ legend{font-weight:600;padding:0 4px}
 /* griglia */
 .avviso{background:var(--libera);border-radius:10px;padding:10px 12px}
 .avviso.chiuso{background:#3a2f10;color:var(--gold)}
-.avviso.padrini{background:#2a2410;border:1px solid var(--gold)}
 .legenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;color:var(--mute);margin:12px 2px 4px}
 .lg::before{content:"";display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .lg.libera::before{background:var(--libera);border:1px solid var(--ok)}
