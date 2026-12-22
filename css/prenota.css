@@ -280,8 +280,10 @@ table.orari tr.oggi th{color:var(--gold)}
   /* più spazio in larghezza: nomi e orari delle prenotazioni un po' più grandi */
   #griglia .pren,#griglia .pren .fascia{font-size:15px}
 }
-/* telefono: schede dei biliardi in cima, comandi da soli a destra sopra la griglia */
+/* telefono: schede dei biliardi in cima; niente «Liberi alle…» (solo sul PC): resta la riga con «Occupa adesso», per il gestore */
 @media (max-width:999px){
   .scelta-tavoli .scegli-tavoli{margin:0 0 10px}
   .barra-griglia{justify-content:flex-end}
+  #apri-liberi{display:none}
+  .barra-griglia:has(#occupa-adesso[hidden]){display:none}
 }

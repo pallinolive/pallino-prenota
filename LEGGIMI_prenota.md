@@ -239,6 +239,9 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-23** — **Telefono: tolto «Liberi alle…»** (`?v=2026122301`): sotto i 1000 px `#apri-liberi` è nascosto dal CSS e
+  `.barra-griglia` si vede solo se c'è «Occupa adesso» (amministratori). Sul PC non cambia niente. Dati e regole invariati.
+  `prova_app.js`: «Liberi alle…» si prova alla larghezza del PC, più i controlli sul telefono.
 - **2026-12-19 (3)** — Schede dei biliardi (`#scelta-tavoli`, con il titolo) **in cima**, sul telefono e sul PC, nascoste quando
   `gruppiTavoli()` ha un solo gruppo (un solo tipo di biliardo e non più di 6). `.barra-griglia` contiene ora solo
   Liberi alle… e Occupa adesso. `?v=2026121903`.

@@ -256,6 +256,9 @@ function query(v, url){
   passo(intest.join("|") === "Pool 1|Pool 2", "scheda Pool: " + intest.join(", "));
   await foto("08b-scheda-pool");
   // chi è libero alle 10:30 di sabato (Biliardo 2 è occupato dalle 10:30 alle 12:30 dalla prenotazione di prima)
+  passo(!(await page.isVisible("#apri-liberi")), "telefono: niente «Liberi alle…»");
+  passo(await page.isVisible("#occupa-adesso"), "telefono: al gestore resta «Occupa adesso»");
+  await page.setViewportSize({width: 1280, height: 860});   // «Liberi alle…» c'è solo sul PC
   await page.click("#apri-liberi");
   await page.selectOption("#liberi-ora", "630");
   const liberi = await page.$$eval("#liberi-elenco button", bs => bs.map(b => b.textContent.replace(/\s+/g, " ").trim()));
@@ -263,6 +266,7 @@ function query(v, url){
   passo(/Pool 1 libero fino alle 24:00/.test(liberi.join("|")), "con il nome e fino a quando");
   await foto("08c-liberi");
   await page.click('#liberi-elenco button[data-t="8"]');
+  await page.setViewportSize({width: 390, height: 844});
   await page.waitForTimeout(300);
   passo(await page.isVisible("#griglia .selezione") && /Pool 1 · 10:30/.test(await page.textContent("#sel-titolo")), "dal riquadro alla selezione: " + await page.textContent("#sel-titolo"));
   await page.click('[data-sel=annulla]');
@@ -417,6 +421,7 @@ function query(v, url){
   await page.waitForSelector("#accesso:not([hidden])");
   await page.click("#entra-ospite"); await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(500);
   passo(await page.isVisible("#tab-stat-btn"), "l'ospite vede le Statistiche");
+  passo(!(await page.isVisible(".barra-griglia")), "telefono, ospite: nessuna riga di comandi sopra la griglia");
   await page.click("#tab-stat-btn"); await page.waitForTimeout(1200);
   const tile = await page.$eval("#tiles .tile .tile-valore", e => e.textContent);
   passo(parseFloat(tile.replace(",", ".")) > 0 && !(await page.isVisible("#vista")), "ospite: statistiche dal riassunto (" + tile + " ore), senza «Le mie»");
