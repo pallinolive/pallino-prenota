@@ -52,6 +52,7 @@ function disegnaGriglia(){
   disegnaGruppi();
   disegnaSuggerimento();
   disegnaAvvisoConfig();
+  disegnaAvvisoChiusura();
 
   const g = $("#griglia"), fs = fasceDi(data);
   $("#chiuso").hidden = !!fs.length;
@@ -74,13 +75,17 @@ function disegnaGriglia(){
   righe.forEach(m => {
     h += `<div class="ora" style="grid-row:${riga(m)}">${m % 60 === 0 ? hhmm(m) : ""}</div>`;
     tav.forEach(t => {
-      if(occupato(lista, t, m, m + STEP())) return;
+      if(occupato(lista, t, m, m + STEP()) || chiusoAlle(data, m, m + STEP())) return;
       const f = fasciaDi(data, m), ok = f && prenotabile(data, m), passato = msRoma(data, m) <= ora;
       h += ok
         ? `<button class="cella libera${passato ? " passata" : ""}" style="grid-row:${riga(m)};grid-column:${col(t)}" data-t="${t}" data-m="${m}" aria-label="${esc(nomeTavolo(t))} alle ${hhmm(m)}${passato ? " (orario già passato)" : ""}"></button>`
         : `<div class="cella ${!aperta(m) ? "chiusa" : passato || !f ? "no" : "presto"}" style="grid-row:${riga(m)};grid-column:${col(t)}"></div>`;
     });
   });
+  const chiusa = chiusuraDi(data);
+  if(chiusa) tav.forEach(t => riquadriChiusi(data, lista, t, righe).forEach(r => {
+    h += `<button class="chiusura" style="grid-row:${riga(r.min)} / span ${r.durata / STEP()};grid-column:${col(t)}"><span><b>Chiuso</b>${chiusa.motivo ? "<br>" + esc(chiusa.motivo) : ""}</span></button>`;
+  }));
   lista.forEach(p => {
     if(S.sel && S.sel.id === p.id) return;   /* in modifica: la mostra la selezione */
     if(!tav.includes(p.tavolo)) return;       /* biliardo di un'altra scheda */
@@ -103,6 +108,7 @@ function disegnaGriglia(){
 
 $("#griglia").addEventListener("click", e => {
   if(e.target.closest(".selezione")) return;
+  if(e.target.closest(".chiusura")) return toccaChiusura(S.giorno);
   const c = e.target.closest(".cella.libera");
   if(c) return nuovaSelezione(+c.dataset.t, +c.dataset.m);
   const p = e.target.closest(".pren");
@@ -156,10 +162,11 @@ $("#info-chiudi").addEventListener("click", () => $("#dlg-info").close());
 
 /* pulsanti dei giorni: oggi, domani e i successivi già (o presto) prenotabili */
 function disegnaGiorni(){
-  const box = $("#scegli-giorno"), firma = S.giorni.join() + "|" + S.giorno;
+  const box = $("#scegli-giorno"), chiuso = d => fasceDi(d).every(f => { const c = chiusuraDi(d); return c && c.da <= f.da && c.a >= f.fine; }),
+    firma = S.giorni.map(d => d + chiuso(d)).join() + "|" + S.giorno;
   if(box.dataset.firma === firma) return;
   box.dataset.firma = firma;
-  box.innerHTML = S.giorni.map(d => `<button type="button" data-giorno="${d}" class="${d === S.giorno ? "attivo" : ""}${fasceDi(d).length ? "" : " chiuso"}">
+  box.innerHTML = S.giorni.map(d => `<button type="button" data-giorno="${d}" class="${d === S.giorno ? "attivo" : ""}${chiuso(d) ? " chiuso" : ""}">
     ${d === S.oggi ? "Oggi" : d === S.domani ? "Domani" : dataBreve(d).replace(/^(\S+)/, s => s.charAt(0).toUpperCase() + s.slice(1))}
     <small>${d === S.oggi || d === S.domani ? dataBreve(d) : ""}</small></button>`).join("");
   const att = box.querySelector(".attivo");
@@ -193,11 +200,11 @@ $("#scegli-tavoli").addEventListener("click", e => {
 /* biliardi liberi alle "min" del giorno "data" e fino a quando (al più fino alla fine della fascia) */
 function liberiAlle(data, min){
   const f = fasciaDi(data, min);
-  if(!f) return [];
+  if(!f || chiusoAlle(data, min, min + STEP())) return [];
   const lista = prenDi(data);
   return tuttiTavoli().filter(t => !occupato(lista, t, min, min + STEP())).map(t => {
     let fine = min;
-    while(fine < f.fine && !occupato(lista, t, fine, fine + STEP())) fine += STEP();
+    while(fine < f.fine && !occupato(lista, t, fine, fine + STEP()) && !chiusoAlle(data, fine, fine + STEP())) fine += STEP();
     return {t, fine};
   });
 }
@@ -218,7 +225,7 @@ function disegnaLiberi(){
   const ok = f && prenotabile(data, min) && puoPrenotare(), piu = specialitaPresenti().length > 1;
   let h = !puoPrenotare() ? `<li class="vuoto">Per prenotare rivolgiti al banco o telefona al locale.</li>`
     : ok ? "" : `<li class="vuoto">A quest'ora non si prenota ancora: si prenota ${f ? testoApertura(f) : ""}.</li>`;
-  if(!liberi.length) h += `<li class="vuoto">Alle ${hhmm(min)} sono tutti occupati.</li>`;
+  if(!liberi.length) h += `<li class="vuoto">${chiusoAlle(data, min, min + STEP()) ? esc(testoChiuso(chiusuraDi(data))) : `Alle ${hhmm(min)} sono tutti occupati.`}</li>`;
   specialitaPresenti().forEach(sp => {
     const qui = liberi.filter(x => infoTavolo(x.t).sp === sp);
     if(!qui.length) return;
@@ -248,6 +255,7 @@ function inizioAdesso(){ const o = adesso(); return {data: o.data, min: Math.flo
 function apriOccupa(){
   const {data, min} = inizioAdesso();
   if(!fasciaDi(data, min)) return toast("Adesso il locale è chiuso: si prenota dalla griglia");
+  if(chiusoAlle(data, min, min + STEP())) return toast(testoChiuso(chiusuraDi(data)));
   $("#occupa-nome").value = "";
   disegnaOccupa();
   $("#dlg-occupa").showModal();
@@ -262,7 +270,7 @@ function disegnaOccupa(){
     if(piu) h += `<li class="liberi-sp">${SPECIALITA[sp]}</li>`;
     h += qui.map(x => { const d = Math.min(voglio, x.fine - min);
       return `<li><button class="btn libero-alle" type="button" data-t="${x.t}" data-d="${d}"><b>${esc(nomeTavolo(x.t))}</b>
-        <span>dalle ${hhmm(min)} alle ${hhmm(min + d)}${d < voglio ? " (poi è prenotato)" : ""}</span></button></li>`; }).join("");
+        <span>dalle ${hhmm(min)} alle ${hhmm(min + d)}${d < voglio ? " (poi non è libero)" : ""}</span></button></li>`; }).join("");
   });
   $("#occupa-elenco").innerHTML = h;
 }
@@ -303,6 +311,7 @@ function erroreSel(s){
   if(s.min + s.durata > f.fine) return `Si deve finire entro le ${hhmm(f.fine)}`;
   if(s.tavolo < 1 || s.tavolo > CFG.tavoli) return "Biliardo non valido";
   if(Date.now() < apreAlle(s.data, s.min, f)) return `Non ancora prenotabile: si prenota ${testoApertura(f)}`;
+  if(chiusoAlle(s.data, s.min, s.min + s.durata)) return testoChiuso(chiusuraDi(s.data)) + ` (${oreChiusura(chiusuraDi(s.data))})`;
   if(occupato(lista, s.tavolo, s.min, s.min + s.durata, s.id)) return "Si sovrappone a un'altra prenotazione";
   return "";
 }
@@ -311,7 +320,7 @@ function nuovaSelezione(tavolo, min){
   const lista = prenDi(S.giorno);
   let d = STEP();
   const fine = (fasciaDi(S.giorno, min) || {fine: CHIUDE(S.giorno)}).fine;
-  while(d < SALA.durata && min + d + STEP() <= fine && !occupato(lista, tavolo, min, min + d + STEP())) d += STEP();
+  while(d < SALA.durata && min + d + STEP() <= fine && !occupato(lista, tavolo, min, min + d + STEP()) && !chiusoAlle(S.giorno, min, min + d + STEP())) d += STEP();
   S.sel = {data: S.giorno, tavolo, min, durata: d, id: null};
   if(!suggerimentoVisto()) nascondiSuggerimento();   /* ha capito come si fa */
   disegnaGriglia();

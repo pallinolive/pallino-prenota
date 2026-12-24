@@ -150,6 +150,8 @@ const soloGiorni = (v, f = x => x || {}) => Object.fromEntries(S.giorni.map(d =>
 function ascoltaTutto(){
   giorni();
   /* i dati già mostrati restano finché arrivano quelli nuovi: niente griglia vuota quando la finestra torna in vista */
+  /* chiusure del gestore (nodo piccolo: si leggono tutte, servono anche alle statistiche) */
+  rileggi("chiusure", "chiusure", "", v => { S.chiusure = v || {}; disegnaTutto(); }, 30000);
   if(S.ospite){
     ascoltaORileggi("slot", "slot", ULTIME(), v => { S.slot = soloGiorni(v); disegnaTutto(); });
     caricaMie();

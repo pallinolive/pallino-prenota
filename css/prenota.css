@@ -251,7 +251,7 @@ table.orari tr.oggi th{color:var(--gold)}
 #avviso-config{order:0}
 .scelta-tavoli{order:1}
 #scegli-giorno{order:1}
-#avviso-tocca,#chiuso{order:2}
+#avviso-tocca,#avviso-annullate,#chiuso{order:2}
 .barra-griglia{order:3}
 #griglia{order:4}
 .legenda{order:5}
@@ -287,3 +287,20 @@ table.orari tr.oggi th{color:var(--gold)}
   #apri-liberi{display:none}
   .barra-griglia:has(#occupa-adesso[hidden]){display:none}
 }
+
+/* chiusure decise dal gestore: riquadri nella griglia e finestra «Chiudi» */
+.chiusura{border:0;border-radius:7px;padding:4px 5px;text-align:left;font:inherit;font-size:14px;line-height:1.15;color:#ffd0d2;cursor:pointer;
+  background:repeating-linear-gradient(45deg,#3b1a20 0 8px,#331419 8px 16px);display:flex;flex-direction:column;justify-content:flex-start;overflow:clip;overflow-wrap:break-word;hyphens:auto}
+.chiusura span{display:block;position:sticky;top:96px}   /* nelle chiusure lunghe la scritta resta in vista scorrendo */
+@media (max-width:560px){#griglia.molti .chiusura{font-size:12px;padding:3px 2px}}
+.due-campi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.due-campi input{min-width:0}
+.ore-chiudi{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ore-chiudi select{width:auto;font-size:17px;padding:6px 2px}
+#chiudi-dati p,#chiudi-conferma p{margin:0}
+.elenco-chiudi{list-style:none;margin:0;padding:0;font-size:17px}
+.elenco-chiudi li{padding:8px 0;border-top:1px solid var(--line)}
+.elenco-chiudi a{color:var(--home)}
+#chiusure-programma{margin-top:16px}
+#chiusure-programma h4{margin:0 0 6px}
+#chiusure-elenco li{display:flex;align-items:center;justify-content:space-between;gap:10px}

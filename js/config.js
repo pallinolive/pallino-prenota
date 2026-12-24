@@ -1,6 +1,6 @@
 /* Pallino Prenota · config.js — Collegamento a Firebase e valori fissi dell'app
    I file js/ si caricano in ordine da index.html e condividono le stesse variabili (script classici, non moduli).
-   L'ordine conta: config, util, dati, impostazioni, griglia, prenotazione, bacheca, soci, statistiche, avvio.
+   L'ordine conta: config, util, dati, impostazioni, griglia, prenotazione, chiusure, bacheca, soci, statistiche, avvio.
    Nome, logo, colore, biliardi e orari NON sono qui: li decide l'amministratore nella scheda Impostazioni
    (nodi `config` e `logo` del database). Qui sotto ci sono solo i valori proposti finché non li salva. */
 

@@ -39,6 +39,7 @@ js/impostazioni.js       lettura pubblica di config e logo, aspetto (nome, logo,
 js/pagine.js             nome, logo e colore del circolo in manuale.html e privacy.html
 js/griglia.js            griglia (oggi/domani), selezione, trascinamento
 js/prenotazione.js       nuova prenotazione, modifica, dettaglio, "Gioco io", annulla, scadenze, prenotazioni degli ospiti
+js/chiusure.js           pulsante «Chiudi» del gestore: chiusure, annullamenti, avviso a chi aveva prenotato, riapertura
 js/bacheca.js            chi cerca un avversario
 js/soci.js               profilo e gestione soci (admin)
 js/avvio.js              accesso, registrazione, schede, avvio
@@ -80,6 +81,7 @@ stesso browser), la scheda passa a rileggere le prenotazioni ogni 15 secondi (`a
 | `soci/<uid>` | `nome`, `livello` (principiante, intermedio, esperto), `stato` (attesa, attivo, sospeso), `ruolo` (socio, admin), `nuovoFinoAl` (AAAA-MM-GG, badge "nuovo socio"), `padrino` (vero/falso), `creato` |
 | `privati/<uid>` | `email` (la vedono solo il socio e gli amministratori) |
 | `prenotazioni/<AAAA-MM-GG>/<id>` | `tavolo`, `min` (minuti dalla mezzanotte), `durata` (minuti), `inizio`/`fine`/`apertura` (ms), `titolare`, `titolareNome`, `avversario` (uid, se socio), `avversarioNome` (anche scritto a mano), `ospite` (vero se l'avversario non è socio), `g` e `f` (giorno della settimana e fascia, dal 13/12/2026: le regole li usano per controllare orari e apertura), `daOspite` (vero se prenotata da un'utenza ospite), `perConto` (vero se l'ha fatta un amministratore per un cliente: il nome del cliente è in `titolareNome`), `richiestaAnnullo` (ora della richiesta di annullamento fuori tempo), `stato` (aperta, confermata, da_confermare, annullata, scaduta), `livello`, `nota`, `scade` (ms), `partita`, `creata` |
+| `chiusure/<AAAA-MM-GG>` | chiusura decisa dal gestore: `da`, `a` (minuti, a passi di 30; tutto il giorno = 0–1440), `motivo` facoltativo (max 60, visibile a tutti). Una per giorno; la leggono tutti gli utenti collegati (anche ospiti), la scrive solo un admin |
 | `contatti/<AAAA-MM-GG>/<id>` | `tel`: telefono di chi ha prenotato senza registrarsi (obbligatorio nei locali aperti) o dato al banco; lo scrive solo chi ha fatto la prenotazione (o un amministratore), lo leggono solo gli amministratori |
 | `slot/<AAAA-MM-GG>/<tavolo>/<HHMM>` | id della prenotazione che occupa quella mezz'ora: le regole permettono di scriverlo solo se è vuoto, così due prenotazioni non possono sovrapporsi |
 
@@ -239,6 +241,12 @@ scritture), quindi non tocca mai il database vero. Le regole non si possono prov
 
 ## Storia delle versioni
 
+- **2026-12-24** — **Pulsante «Chiudi»** per il gestore (`js/chiusure.js`, `?v=2026122401`), accanto a «Occupa adesso»: giorno o periodo
+  (max 92 giorni), tutto il giorno o dalle… alle…, motivo. Nella stessa scrittura crea `chiusure/<data>` e annulla le prenotazioni
+  non ancora finite in quelle ore (`stato: annullata`, `chiusura: true`, caselle liberate), dopo averle elencate con i recapiti.
+  La griglia mostra «Chiuso» e il motivo; chi aveva prenotato trova un avviso; le statistiche tolgono le ore chiuse da quelle disponibili.
+  **Regole cambiate** (da pubblicare PRIMA del codice): nodo `chiusure`, campo `chiusura` nelle prenotazioni, prenotazioni nuove o
+  spostate rifiutate nelle ore chiuse (anche per il gestore). Con le regole vecchie l'app funziona come prima, ma «Chiudi» dà errore.
 - **2026-12-23** — **Telefono: tolto «Liberi alle…»** (`?v=2026122301`): sotto i 1000 px `#apri-liberi` è nascosto dal CSS e
   `.barra-griglia` si vede solo se c'è «Occupa adesso» (amministratori). Sul PC non cambia niente. Dati e regole invariati.
   `prova_app.js`: «Liberi alle…» si prova alla larghezza del PC, più i controlli sul telefono.

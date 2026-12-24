@@ -322,10 +322,10 @@ function ricordaMia(data, id){
 async function caricaMie(){
   let l = [];
   try{ l = JSON.parse(localStorage.getItem(MKEY) || "[]").filter(x => x.data >= S.oggi); }catch(e){}
-  const mie = {};
+  const mie = {}, chiuse = {};
   await Promise.all(l.map(async x => {
-    try{ const p = await dbGet(percorso(x.data, x.id)); if(p && ATTIVE.includes(p.stato)) mie[x.id] = nomiUniformi(p); }catch(e){}
+    try{ const p = await dbGet(percorso(x.data, x.id)); if(p && ATTIVE.includes(p.stato)) mie[x.id] = nomiUniformi(p); else if(p && p.chiusura) chiuse[x.id] = {...p, data: x.data}; }catch(e){}
   }));
-  S.mie = mie;
+  S.mie = mie; S.mieChiuse = chiuse;
   disegnaTutto();
 }

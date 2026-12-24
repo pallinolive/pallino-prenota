@@ -66,6 +66,11 @@ function patch(body, uid){
     if(p === "config" && !(prima.soci[uid] && prima.soci[uid].ruolo === "admin" && configValida(v))) return "config rifiutata";
     if(p.startsWith("slot/") && v !== null && get(p) !== null) return "casella già occupata " + p;
   }
+  for(const [p, v] of Object.entries(body)) if(p.startsWith("chiusure/")){
+    const r = regole.chiusure.$data, $data = p.split("/")[1];
+    if(!valuta(r[".write"], {root: new Snap(prima), auth: AUTH})) return "regole: chiusura rifiutata " + p;
+    if(v !== null && !(valuta(r[".validate"], {newData: new Snap(v), $data}) && Object.entries(v).every(([k, x]) => r[k] && valuta(r[k][".validate"], {newData: new Snap(x)})))) return "regole: chiusura non valida " + p;
+  }
   /* stato dopo la scrittura (per le regole che guardano altri nodi con newData.parent()) */
   const dopo = JSON.parse(JSON.stringify(prima));
   const metti = (o, p, val) => { const ks = p.split("/").filter(Boolean); let n = o; ks.slice(0, -1).forEach(k => { if(n[k] == null || typeof n[k] !== "object") n[k] = {}; n = n[k]; }); if(val === null) delete n[ks[ks.length - 1]]; else n[ks[ks.length - 1]] = val; };
@@ -93,8 +98,9 @@ function patch(body, uid){
 function query(v, url){
   if(!v || typeof v !== "object") return v;
   let ks = Object.keys(v).sort();
-  const sa = url.searchParams.get("startAt"), ll = url.searchParams.get("limitToLast");
+  const sa = url.searchParams.get("startAt"), ea = url.searchParams.get("endAt"), ll = url.searchParams.get("limitToLast");
   if(sa) ks = ks.filter(k => k >= JSON.parse(sa));
+  if(ea) ks = ks.filter(k => k <= JSON.parse(ea));
   if(ll) ks = ks.slice(-+ll);
   return Object.fromEntries(ks.map(k => [k, v[k]]));
 }
@@ -137,6 +143,7 @@ function query(v, url){
     return route.abort();
   });
   const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);   /* se qualcosa non compare la prova si ferma subito */
   page.on("pageerror", e => { errori++; console.log("  ✗ errore JS: " + e.message); });
   page.on("console", m => { if(m.type() === "error" && !/401|EventSource|Failed to load/.test(m.text())) console.log("  console: " + m.text()); });
   const foto = async n => { await page.waitForTimeout(400); await page.screenshot({path: path.join(OUT, n + ".png"), fullPage: false}); };
@@ -435,6 +442,95 @@ function query(v, url){
   await page.fill("#form-accedi [name=pw]", "finta");
   await page.click("#form-accedi [type=submit]");
   await page.waitForSelector("#app:not([hidden])");
+  // «Chiudi»: il gestore chiude un giorno (o alcune ore), le prenotazioni si annullano, poi riapre
+  const G = "2026-12-19", attive = () => Object.values(DB.prenotazioni[G]).filter(p => ["aperta", "confermata", "da_confermare"].includes(p.stato));
+  /* una prenotazione di un ospite, per vedere poi il suo avviso */
+  const oraG = ORA_PROVA - 600 * 60000 + 6 * 86400000, modello = Object.values(DB.prenotazioni[G])[0];
+  const finta = (id, tavolo, min, extra) => { DB.prenotazioni[G][id] = {...modello, tavolo, min, durata: 60, inizio: oraG + min * 60000, fine: oraG + (min + 60) * 60000, stato: "confermata", ...extra};
+    ["avversario", "avversarioNome", "scade", "nota", "livello", "richiestaAnnullo", "perConto", "chiusura"].forEach(k => { if(!(k in extra)) delete DB.prenotazioni[G][id][k]; });
+    DB.slot[G] = DB.slot[G] || {}; DB.slot[G][tavolo] = DB.slot[G][tavolo] || {};
+    [min, min + 30].forEach(m => DB.slot[G][tavolo][String(Math.floor(m / 60)).padStart(2, "0") + String(m % 60).padStart(2, "0")] = id); };
+  finta("osp1", 6, 660, {titolare: "anon1", titolareNome: "Luigi Verdi", daOspite: true});
+  finta("bru1", 5, 690, {titolare: "socio2", titolareNome: "Bruno Bianchi"});
+  finta("dopo1", 5, 780, {titolare: "socio2", titolareNome: "Bruno Bianchi"});   /* fuori dalla chiusura: resta */
+  DB.privati.socio2 = {email: "bruno@esempio.it"};
+  await page.reload(); await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(600);
+  await page.click(`#scegli-giorno button:nth-child(${sab + 1})`);
+  await page.click('#scegli-tavoli button[data-gruppo="birilli-0"]');
+  const prima = attive().length;
+  passo(await page.isVisible("#chiudi-sala"), "il gestore vede «Chiudi»");
+  await page.click("#chiudi-sala");
+  passo((await page.inputValue("#form-chiudi [name=giorno]")) === G, "la finestra propone il giorno mostrato");
+  await page.selectOption("#form-chiudi [name=da]", "660");
+  await page.selectOption("#form-chiudi [name=a]", "780");
+  passo(await page.isChecked('#form-chiudi [value=ore]'), "scegliendo le ore si seleziona «Solo dalle»");
+  await page.fill("#form-chiudi [name=motivo]", "Gara sociale <b>");
+  await foto("08m-chiudi");
+  await page.click("#chiudi-si"); await page.waitForTimeout(500);
+  passo(!DB.chiusure && attive().length === prima, "prima della conferma non cambia niente");
+  const el = (await page.textContent("#chiudi-elenco")).replace(/\s+/g, " ");
+  passo(/Luigi Verdi/.test(el) && /Bruno Bianchi · bruno@esempio.it/.test(el), "elenco da annullare con i recapiti: " + el);
+  await foto("08n-chiudi-conferma");
+  /* intanto ne arriva un'altra: l'elenco si ripresenta */
+  finta("nuo1", 4, 660, {titolare: "socio2", titolareNome: "Bruno Bianchi"});
+  await page.click("#chiudi-si"); await page.waitForTimeout(500);
+  passo(!DB.chiusure && (await page.$$("#chiudi-elenco li")).length === 5, "prenotazione arrivata nel frattempo: si chiede di nuovo");
+  await page.click("#chiudi-si"); await page.waitForTimeout(700);
+  passo(DB.chiusure && DB.chiusure[G].da === 660 && DB.chiusure[G].a === 780, "chiuso dalle 11 alle 13");
+  passo(["osp1", "bru1", "nuo1"].every(i => DB.prenotazioni[G][i].stato === "annullata" && DB.prenotazioni[G][i].chiusura) && DB.prenotazioni[G].dopo1.stato === "confermata" && attive().length === prima - 4, "annullate solo quelle in quelle ore");
+  passo(!DB.slot[G][6]["1100"] && !DB.slot[G][5]["1130"], "caselle liberate");
+  const ch = await page.$$eval("#griglia .chiusura", bs => bs.map(b => b.textContent));
+  passo(ch.length === 6 && ch.every(t => t === "ChiusoGara sociale <b>"), "«Chiuso» con il motivo su tutti i biliardi: " + ch.length);
+  passo(!(await page.$('#griglia .cella.libera[data-m="660"], #griglia .cella.libera[data-m="750"]')) && !!(await page.$('#griglia .cella.libera[data-m="630"]')), "le ore chiuse non si prenotano, le altre sì");
+  await page.click('#griglia .cella.libera[data-t="1"][data-m="600"]');
+  passo(/10:00–11:00/.test(await page.textContent("#sel-titolo")), "la proposta si ferma alla chiusura: " + await page.textContent("#sel-titolo"));
+  await page.click('[data-sel=piu]'); await page.waitForTimeout(100);
+  passo(/Chiuso: Gara sociale/.test(await page.textContent("#toast")), "allungando dentro la chiusura: " + await page.textContent("#toast"));
+  await page.click('[data-sel=annulla]');
+  await page.$eval("#griglia .chiusura", x => x.scrollIntoView({block: "center"}));
+  await foto("08o-chiuso-ore");
+  /* tutto il giorno, al posto della chiusura di prima */
+  await page.click("#chiudi-sala");
+  await page.fill("#form-chiudi [name=motivo]", "Ferie");
+  await page.fill("#form-chiudi [name=fino]", "2026-12-21");
+  await foto("08p-chiudi-periodo");
+  await page.click("#chiudi-si"); await page.waitForTimeout(500);
+  passo(/Sostituisce la chiusura/.test(await page.textContent("#chiudi-sostituite")), "avvisa che sostituisce la chiusura di prima");
+  await page.click("#chiudi-si"); await page.waitForTimeout(700);
+  passo(Object.keys(DB.chiusure).length === 3 && DB.chiusure["2026-12-21"].a === 1440 && attive().length === 0, "tre giorni chiusi, nessuna prenotazione rimasta");
+  passo(!(await page.$("#griglia .cella.libera")) && await page.$eval(`#scegli-giorno button:nth-child(${sab + 1})`, b => b.classList.contains("chiuso")), "giorno intero chiuso, anche nell'elenco dei giorni");
+  passo(!(await page.isVisible("#avviso-annullate")), "chi ha chiuso non riceve l'avviso per le sue");
+  passo(await page.$eval("#griglia .chiusura", b => b.querySelector("span").getBoundingClientRect().top - b.getBoundingClientRect().top < 20), "la scritta «Chiuso» sta in cima al riquadro");
+  await page.evaluate(() => scrollTo(0, 0));
+  await foto("08q-chiuso-giorno");
+  /* chi aveva prenotato trova l'avviso; l'ospite non può chiudere né riaprire */
+  await page.click("#utente"); await page.click("[data-voce=esci]");
+  await page.waitForSelector("#accesso:not([hidden])");
+  await page.evaluate(g => localStorage.setItem("pprenota_pallino_mie", JSON.stringify([{data: g, id: "osp1"}])), G);
+  await page.click("#entra-ospite"); await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(700);
+  passo(!(await page.isVisible("#chiudi-sala")), "l'ospite non vede «Chiudi»");
+  passo(/11:00 è stata annullata.*Chiuso: Ferie/.test(await page.textContent("#avviso-annullate-testo")) && await page.isVisible("#avviso-annullate"), "avviso all'ospite: " + await page.textContent("#avviso-annullate-testo"));
+  await page.click(`#scegli-giorno button:nth-child(${sab + 1})`);
+  await foto("08r-avviso-ospite");
+  await page.click("#griglia .chiusura");
+  passo(/Chiuso: Ferie/.test(await page.textContent("#toast")) && !(await page.isVisible("#dlg-chiedi")), "l'ospite tocca «Chiuso»: solo il motivo");
+  await page.click("#chiudi-annullate"); await page.reload(); await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(700);
+  passo(!(await page.isVisible("#avviso-annullate")), "avviso chiuso: non torna");
+  await page.click("#utente"); await page.click("[data-voce=accedi]");
+  await page.waitForSelector("#accesso:not([hidden])");
+  await page.fill("#form-accedi [name=email]", "regia@esempio.it");
+  await page.fill("#form-accedi [name=pw]", "finta");
+  await page.click("#form-accedi [type=submit]");
+  await page.waitForSelector("#app:not([hidden])"); await page.waitForTimeout(500);
+  /* riapertura: un giorno dalla griglia, il resto dall'elenco */
+  await page.click(`#scegli-giorno button:nth-child(${sab + 1})`);
+  await page.click("#griglia .chiusura"); await page.click("#chiedi-si"); await page.waitForTimeout(500);
+  passo(!DB.chiusure[G] && !!(await page.$("#griglia .cella.libera")), "riaperto sabato toccando «Chiuso»");
+  await page.click("#chiudi-sala");
+  passo((await page.$$("#chiusure-elenco li")).length === 1, "chiusure in programma: " + (await page.textContent("#chiusure-elenco")).replace(/\s+/g, " ").trim());
+  await page.click("#chiusure-elenco button"); await page.click("#chiedi-si"); await page.waitForTimeout(500);
+  passo(!Object.keys(DB.chiusure).length && !(await page.isVisible("#chiusure-programma")), "riaperti anche gli altri giorni dall'elenco");
+  await page.click("#chiudi-indietro");
   // desktop
   await page.setViewportSize({width: 1280, height: 860});
   await page.click("nav button[data-tab=tab-oggi]");

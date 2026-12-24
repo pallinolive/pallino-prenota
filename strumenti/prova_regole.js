@@ -154,6 +154,56 @@ tel("telefono scritto dal gestore", ADM, "admin1", "051 123456", true);
     {cfg: regola, vecchio: {stato: "aperta", scade: base.inizio - 10800000}});
 }
 
+// chiusure del gestore: nessuna prenotazione nuova o spostata nelle ore chiuse; le scrive solo un amministratore
+{
+  const PW = regole.prenotazioni.$data.$id[".write"], G = "2026-12-15", ora = ms(G, 600);
+  const caso = (n, p, chiusura, atteso, vecchio = null, auth = {uid: UID, provider: "password"}) => {
+    const radice = {...db, chiusure: chiusura ? {[G]: chiusura} : {}};
+    const ok = !!valuta(PW, {root: new Snap(radice), newData: new Snap({...radice, prenotazioni: {[G]: {p1: p}}}).child("prenotazioni/" + G + "/p1"),
+      data: new Snap(vecchio), auth, now: ora, $data: G, $id: "p1"});
+    console.log((ok === atteso ? "OK   " : "ERR  ") + n + " → " + (ok ? "accettata" : "rifiutata")); tutto = tutto && ok === atteso;
+  };
+  const giorno = {da: 0, a: 1440, motivo: "Ferie"}, ore = {da: 900, a: 1080, motivo: "Gara"};
+  const p = (min, d, extra = {}) => prenota(G, min, d, 1, extra);
+  caso("chiusura tutto il giorno: prenotare (no)", p(900, 60), giorno, false);
+  caso("chiusura 15–18: dalle 15 (no)", p(900, 60), ore, false);
+  caso("chiusura 15–18: 14–16, a cavallo dell'inizio (no)", p(840, 120), ore, false);
+  caso("chiusura 15–18: 17:30–19, a cavallo della fine (no)", p(1050, 90), ore, false);
+  caso("chiusura 15–18: 13–17 … 14–18 che la contiene (no)", p(840, 240), ore, false);
+  caso("chiusura 15–18: 14–15", p(840, 60), ore, true);
+  caso("chiusura 15–18: 18–20", p(1080, 120), ore, true);
+  caso("chiusura 15–18: anche il gestore (no)", p(900, 60, {titolare: "admin1", titolareNome: "Carlo Bianchi", perConto: true}), ore, false, null, ADM);
+  caso("chiusura 15–18: spostare dentro (no)", p(900, 60), ore, false, p(1140, 60));
+  caso("chiusura 15–18: spostare fuori", p(1140, 60), ore, true, p(1080, 60));
+  caso("chiusura: il gestore annulla la prenotazione di un altro", {...p(900, 60), stato: "annullata", chiusura: true}, null, true, p(900, 60), ADM);
+  const R = regole.chiusure.$data;
+  const scrive = (n, auth, c, atteso, $data = G) => {
+    const ok = !!valuta(R[".write"], {root: new Snap(db), auth}) && !!valuta(R[".validate"], {newData: new Snap(c), $data})
+      && Object.entries(c).every(([k, v]) => R[k] && valuta(R[k][".validate"], {newData: new Snap(v)}));
+    console.log((ok === atteso ? "OK   " : "ERR  ") + n + " → " + (ok ? "accettata" : "rifiutata")); tutto = tutto && ok === atteso;
+  };
+  scrive("chiusura scritta dal gestore", ADM, ore, true);
+  scrive("chiusura senza motivo", ADM, {da: 0, a: 1440}, true);
+  scrive("chiusura scritta da un socio (no)", {uid: UID, provider: "password"}, ore, false);
+  scrive("chiusura scritta da un ospite (no)", ANON, ore, false);
+  scrive("chiusura con fine prima dell'inizio (no)", ADM, {da: 900, a: 840}, false);
+  scrive("chiusura non a mezz'ora (no)", ADM, {da: 910, a: 960}, false);
+  scrive("chiusura con motivo troppo lungo (no)", ADM, {...ore, motivo: "x".repeat(61)}, false);
+  scrive("chiusura con un campo sconosciuto (no)", ADM, {...ore, chi: "Anna"}, false);
+  scrive("chiusura con una data sbagliata (no)", ADM, ore, false, "domani");
+  const V = regole.prenotazioni.$data.$id.chiusura[".validate"];
+  for(const [n, stato, atteso] of [["campo chiusura su una prenotazione annullata", "annullata", true], ["campo chiusura su una confermata (no)", "confermata", false]]){
+    const ok = !!valuta(V, {newData: new Snap({stato, chiusura: true}).child("chiusura")});
+    console.log((ok === atteso ? "OK   " : "ERR  ") + n + " → " + (ok ? "accettato" : "rifiutato")); tutto = tutto && ok === atteso;
+  }
+  // statistiche: le ore chiuse non contano come ore disponibili
+  const prima = ctx.minutiAperti(G); ctx.S.chiusure = {[G]: ore};
+  const dopo = ctx.minutiAperti(G); ctx.S.chiusure = {[G]: giorno};
+  const zero = ctx.minutiAperti(G); ctx.S.chiusure = {};
+  const ok = prima - dopo === 180 && zero === 0;
+  console.log((ok ? "OK   " : "ERR  ") + `minuti aperti: ${prima}, con chiusura 15–18 ${dopo}, tutto il giorno ${zero}`); tutto = tutto && ok;
+}
+
 // regole della configurazione
 const C = regole.config;
 const vcfg = c => {

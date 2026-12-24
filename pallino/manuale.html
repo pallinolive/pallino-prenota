@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#070d18">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Oswald:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/prenota.css?v=2026122301">
+<link rel="stylesheet" href="css/prenota.css?v=2026122401">
 <style>
   html{scroll-behavior:smooth}
   .manuale li{margin:.35em 0;line-height:1.35}
@@ -34,6 +34,7 @@
   .c.passata{background:#0c241b;box-shadow:inset 0 0 0 1px rgba(34,197,94,.45)}
   .c.presto{background:repeating-linear-gradient(45deg,#1a2234 0 4px,#121a28 4px 8px)}
   .c.chiusa{background:transparent;border:1px dashed var(--dim)}
+  .c.chiusura{background:repeating-linear-gradient(45deg,#3b1a20 0 4px,#331419 4px 8px)}
   .c.aperta{background:var(--gold)}
   .c.confermata{background:var(--pren)}
   .c.da_confermare{background:var(--pren);box-shadow:inset 0 0 0 2px var(--gold)}
@@ -108,6 +109,7 @@
   <li><span class="c passata"></span><span><b>Verde scuro</b>: libero ma l'orario è già passato (serve per segnare una partita già iniziata).</span></li>
   <li><span class="c presto"></span><span><b>A righe</b>: non ancora prenotabile (toccalo: l'app ti dice da quando).</span></li>
   <li><span class="c chiusa"></span><span><b>Vuoto</b>: il circolo è chiuso a quell'ora.</span></li>
+  <li><span class="c chiusura"></span><span><b>Rosso scuro con «Chiuso»</b>: il gestore ha chiuso quel giorno o quelle ore; c'è scritto il motivo.</span></li>
   <li><span class="c aperta"></span><span><b>Giallo</b>: un socio cerca un avversario. Toccalo per giocare con lui.</span></li>
   <li><span class="c confermata"></span><span><b>Blu</b>: già prenotato.</span></li>
   <li><span class="c da_confermare"></span><span><b>Bordo giallo</b>: prenotato da un ospite, in attesa di conferma del direttivo.</span></li>
@@ -253,6 +255,12 @@
   <li><b>Occupa adesso</b> (sul telefono sopra la griglia, sul computer nella colonna a sinistra): per chi entra e gioca senza aver prenotato. Scegli per quanto tempo e, se vuoi, il nome;
     l'app mostra i biliardi liberi da adesso: toccane uno e risulta occupato. Quando la partita finisce prima, tocca la prenotazione →
     <b>«Libera adesso»</b>: il biliardo torna libero da subito.</li>
+  <li id="chiudi"><b>Chiudi</b> (accanto a «Occupa adesso»): per ferie, festivi, gare. Scegli il giorno (o un periodo, con «Fino al»), <b>tutto il giorno</b>
+    o <b>solo dalle… alle…</b>, e scrivi il motivo: lo leggono tutti, quindi niente nomi di persone. Se ci sono già prenotazioni l'app te le elenca,
+    con telefono o email quando li ha, e le <b>annulla</b> solo dopo la tua conferma; le partite già finite restano. Tutti i biliardi mostrano <b>«Chiuso»</b> e il motivo,
+    e chi aveva prenotato trova un avviso <b>quando apre l'app</b>: non parte nessun messaggio, quindi conviene avvisarlo.
+    Per <b>riaprire</b> tocca «Chiuso» nella griglia, oppure «Riapri» nell'elenco in fondo alla finestra. Le prenotazioni annullate non tornano.
+    Per ogni giorno c'è una sola chiusura: una nuova sostituisce la precedente. I giorni di chiusura fissi (per esempio ogni lunedì) si decidono nelle <a href="pallino/manuale.html#impostazioni">Impostazioni</a>.</li>
   <li><b>Prenotazioni del giorno</b> (in cima alla scheda Admin): scegli il giorno e vedi l'elenco in ordine di orario, con nomi e telefoni.
     Nella casella <b>Cerca</b> scrivi un nome o un numero di telefono per trovare subito una prenotazione (per esempio quando un cliente
     richiama per spostarla). <b>Stampa</b> stampa l'elenco da tenere al banco.</li>
@@ -299,6 +307,8 @@
 
 <h2 id="novita"><span class="n">12</span>Novità</h2>
 <ul>
+  <li><b>24 dicembre 2026</b> — Nuovo pulsante <b>Chiudi</b> per il gestore: chiude un giorno, un periodo o solo alcune ore, con il motivo,
+    e annulla le prenotazioni che ci sono. Vedi <a href="pallino/manuale.html#direttivo">Per il direttivo</a>.</li>
   <li><b>23 dicembre 2026</b> — Sul <b>telefono</b> tolto il pulsante <b>Liberi alle…</b>: sotto i giorni c'è subito la griglia.
     Sul computer il pulsante resta nella colonna a sinistra.</li>
   <li><b>19 dicembre 2026</b> — Sul <b>computer</b> la griglia usa tutta la larghezza dello schermo: giorni, schede dei biliardi,
@@ -325,7 +335,7 @@
 </ul>
 <a class="su" href="pallino/manuale.html#inizio">↑ Indice</a>
 </main>
-<script src="js/config.js?v=2026122301"></script>
-<script src="js/pagine.js?v=2026122301"></script>
+<script src="js/config.js?v=2026122401"></script>
+<script src="js/pagine.js?v=2026122401"></script>
 </body>
 </html>

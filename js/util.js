@@ -18,6 +18,8 @@ const S = {
   pren: {},                 /* data → {id → prenotazione} (da oggi ai giorni prenotabili; solo soci) */
   slot: {},                 /* data → {tavolo → {HHMM → id}} (ospiti: occupazione senza nomi) */
   mie: {},                  /* ospiti: id → propria prenotazione */
+  mieChiuse: {},            /* ospiti: id → propria prenotazione annullata da una chiusura */
+  chiusure: {},             /* data → {da, a, motivo?}: chiusure decise dal gestore (js/chiusure.js) */
   oggi: null, domani: null,
   giorni: [],               /* giorni mostrati: oggi e i successivi già prenotabili */
   giorno: null,             /* giorno mostrato nella griglia */
@@ -179,6 +181,9 @@ const fasceSett = g => Object.entries(CFG.settimana[g] || {}).map(([id, f]) => (
 const fasceDi = data => fasceSett(giornoSett(data));
 /* fascia in cui può iniziare una partita alle "min" del giorno "data" (null: a quell'ora non si inizia) */
 const fasciaDi = (data, min) => fasceDi(data).find(f => min >= f.da && min <= f.al) || null;
+/* chiusura decisa dal gestore per quel giorno (o null), e se tocca l'orario da–a */
+const chiusuraDi = data => S.chiusure[data] || null;
+const chiusoAlle = (data, da, a) => { const c = chiusuraDi(data); return !!c && da < c.a && c.da < a; };
 /* quando si apre la prenotazione di una partita che inizia alle "min" del giorno "data" (Infinity: mai) */
 function apreAlle(data, min, f = fasciaDi(data, min)){
   if(!f) return Infinity;
@@ -201,12 +206,14 @@ function giorniInAvanti(){
   }));
   return Math.min(n, MAX_GIORNI_AVANTI);
 }
-/* minuti di apertura di un giorno (unione degli intervalli dalle `da` alla `fine`), per le statistiche */
+/* minuti di apertura di un giorno (unione degli intervalli dalle `da` alla `fine`, meno la chiusura), per le statistiche */
 function minutiAperti(data){
   let tot = 0, fino = -1;
+  const c = chiusuraDi(data) || {da: 0, a: 0};
   fasceDi(data).map(f => [f.da, f.fine]).sort((a, b) => a[0] - b[0]).forEach(([a, b]) => {
     if(b <= fino) return;
-    tot += b - Math.max(a, fino); fino = b;
+    const i = Math.max(a, fino);
+    tot += b - i - Math.max(0, Math.min(b, c.a) - Math.max(i, c.da)); fino = b;
   });
   return tot;
 }
